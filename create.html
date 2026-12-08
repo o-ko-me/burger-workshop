@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>バーガー作成 | バーガー発明工房</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app create">
+    <header class="create-header">
+      <a class="back-link" href="index.html">← ホーム</a>
+      <h1 class="create-title">バーガー作成</h1>
+    </header>
+
+    <!-- 原価と段数：常に見える位置に固定 -->
+    <div class="cost-bar" role="status" aria-live="polite">
+      <div class="cost-item">
+        <span class="cost-label">合計原価</span>
+        <span class="cost-value" id="totalCost">0円</span>
+      </div>
+      <div class="cost-item">
+        <span class="cost-label">段数</span>
+        <span class="cost-value" id="layerCount">0 / 5</span>
+      </div>
+    </div>
+
+    <!-- 積み上げ表示 -->
+    <section class="stage" aria-label="積み上げ表示">
+      <div class="stack" id="stack"></div>
+      <p class="stage-hint" id="stageHint">まずはバンズを選んでください</p>
+    </section>
+
+    <div class="edit-buttons">
+      <button type="button" class="btn btn-sub" id="undoBtn">1段戻す</button>
+      <button type="button" class="btn btn-sub" id="resetBtn">全てやり直す</button>
+    </div>
+
+    <!-- 手順1：バンズ -->
+    <section class="panel" aria-labelledby="stepBunTitle">
+      <h2 class="panel-title" id="stepBunTitle"><span class="step-num">1</span>バンズを選ぶ</h2>
+      <div class="ing-grid" id="bunList"></div>
+    </section>
+
+    <!-- 手順2：具材・ソース -->
+    <section class="panel" aria-labelledby="stepLayerTitle">
+      <h2 class="panel-title" id="stepLayerTitle"><span class="step-num">2</span>具材・ソースを積む</h2>
+      <p class="panel-note" id="layerNote">バンズを選ぶと具材を積めるようになります</p>
+      <div id="layerLists"></div>
+    </section>
+
+    <!-- 手順3：名前と完成 -->
+    <section class="panel" aria-labelledby="stepNameTitle">
+      <h2 class="panel-title" id="stepNameTitle"><span class="step-num">3</span>名前を付けて完成</h2>
+      <label class="name-label" for="burgerName">バーガーの名前（必須・20文字まで）</label>
+      <input type="text" id="burgerName" class="name-input" maxlength="20" autocomplete="off" placeholder="例：週末ごほうびバーガー">
+      <p class="panel-note" id="finishNote"></p>
+      <button type="button" class="btn btn-primary btn-big" id="finishBtn">完成</button>
+    </section>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/create.js"></script>
+</body>
+</html>

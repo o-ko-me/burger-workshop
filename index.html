@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>バーガー発明工房</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app home">
+    <header class="logo">
+      <span class="logo-bubble">オレの私の</span>
+      <h1 class="logo-title">バーガー発明工房</h1>
+    </header>
+
+    <section class="shop" aria-label="お店">
+      <div class="shop-awning" aria-hidden="true"></div>
+      <div class="shop-body">
+        <div class="shop-window" aria-hidden="true"></div>
+        <div class="shop-door" aria-hidden="true"></div>
+        <div class="shop-window" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="panel status" aria-label="店の状況">
+      <h2 class="panel-title">店の状況</h2>
+      <dl class="status-list">
+        <div class="status-row">
+          <dt>資金</dt>
+          <dd id="money">-</dd>
+        </div>
+        <div class="status-row">
+          <dt>ゲーム内週</dt>
+          <dd id="week">-</dd>
+        </div>
+        <div class="status-row">
+          <dt>作ったバーガー</dt>
+          <dd id="burgerCount">-</dd>
+        </div>
+      </dl>
+    </section>
+
+    <a class="btn btn-primary btn-big" href="create.html">バーガーを作る</a>
+  </main>
+
+  <script src="js/save.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>
