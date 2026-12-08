@@ -203,6 +203,16 @@
     el.stack.appendChild(makeBunEl(bun, false));
   }
 
+  // バーガーが常に枠内に全部見えるよう、高すぎる時だけ縮小する
+  function fitStack() {
+    var stage = el.stack.parentNode;
+    var cs = window.getComputedStyle(stage);
+    var avail = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    var h = el.stack.offsetHeight;
+    var scale = h > avail && h > 0 ? avail / h : 1;
+    el.stack.style.transform = scale < 1 ? "scale(" + scale.toFixed(3) + ")" : "";
+  }
+
   function render() {
     var full = layers.length >= D.MAX_LAYERS;
 
@@ -211,6 +221,7 @@
     el.layerCount.classList.toggle("is-full", full);
 
     renderStack();
+    fitStack();
 
     bunButtons.forEach(function (btn) {
       var sel = btn.dataset.id === bunId;
@@ -248,5 +259,6 @@
   el.resetBtn.addEventListener("click", resetAll);
   el.finishBtn.addEventListener("click", finish);
   el.nameInput.addEventListener("input", render);
+  window.addEventListener("resize", fitStack);
   render();
 })();

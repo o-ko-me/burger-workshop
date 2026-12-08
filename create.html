@@ -13,7 +13,8 @@
       <h1 class="create-title">バーガー作成</h1>
     </header>
 
-    <!-- 原価と段数：常に見える位置に固定 -->
+    <!-- 原価・段数・作成中のバーガー・取り消しボタン：常に見える位置に固定 -->
+    <div class="workbench">
     <div class="cost-bar" role="status" aria-live="polite">
       <div class="cost-item">
         <span class="cost-label">合計原価</span>
@@ -27,13 +28,14 @@
 
     <!-- 積み上げ表示 -->
     <section class="stage" aria-label="積み上げ表示">
-      <div class="stack" id="stack"></div>
       <p class="stage-hint" id="stageHint">まずはバンズを選んでください</p>
+      <div class="stack" id="stack"></div>
     </section>
 
     <div class="edit-buttons">
       <button type="button" class="btn btn-sub" id="undoBtn">1段戻す</button>
       <button type="button" class="btn btn-sub" id="resetBtn">全てやり直す</button>
+    </div>
     </div>
 
     <!-- 手順1：バンズ -->
