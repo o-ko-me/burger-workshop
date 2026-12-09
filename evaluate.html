@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>評価発表 | バーガー発明工房</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app evaluate">
+    <header class="create-header">
+      <h1 class="create-title">評価発表</h1>
+    </header>
+
+    <p class="panel panel-note" id="notFound" hidden>バーガーが見つかりませんでした。</p>
+
+    <div id="content" hidden>
+      <section class="eval-hero" aria-label="バーガー">
+        <p class="eval-name" id="burgerName"></p>
+        <div class="stage eval-stage">
+          <div class="stack" id="stack"></div>
+          <span class="side-chip" id="sideChip" hidden></span>
+        </div>
+      </section>
+
+      <!-- 評価の演出（タップでスキップ） -->
+      <section class="panel rating-panel" id="ratingPanel" aria-label="評価">
+        <p class="rating-caption" id="ratingCaption">評価は……</p>
+        <div class="rating-number" id="ratingNumber" aria-live="polite">-</div>
+        <div class="rating-gauge" id="ratingGauge" aria-hidden="true"></div>
+        <p class="rating-total" id="ratingTotal"></p>
+        <button type="button" class="btn btn-sub rating-skip" id="skipBtn">スキップ</button>
+      </section>
+
+      <div id="details" hidden>
+        <div id="discoveries"></div>
+
+        <section class="panel" aria-labelledby="breakdownTitle">
+          <h2 class="panel-title" id="breakdownTitle">内訳</h2>
+          <div class="breakdown" id="breakdown"></div>
+          <p class="panel-note breakdown-bonus" id="bonusNote" hidden></p>
+        </section>
+
+        <section class="panel" aria-labelledby="voiceTitle">
+          <h2 class="panel-title" id="voiceTitle">お客さんの声</h2>
+          <ul class="voices" id="voices"></ul>
+        </section>
+
+        <section class="panel" aria-labelledby="priceTitle">
+          <h2 class="panel-title" id="priceTitle">お値段</h2>
+          <dl class="price-summary">
+            <div><dt>合計原価</dt><dd id="sumCost"></dd></div>
+            <div><dt>価格</dt><dd id="sumPrice"></dd></div>
+            <div><dt>1個あたりの利益</dt><dd id="sumProfit"></dd></div>
+          </dl>
+        </section>
+      </div>
+    </div>
+
+    <a class="btn btn-primary btn-big" href="index.html">ホームへ戻る</a>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/view.js"></script>
+  <script src="js/evaluate.js"></script>
+</body>
+</html>

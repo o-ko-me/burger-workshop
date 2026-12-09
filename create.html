@@ -30,6 +30,7 @@
     <section class="stage" aria-label="積み上げ表示">
       <p class="stage-hint" id="stageHint">まずはバンズを選んでください</p>
       <div class="stack" id="stack"></div>
+      <span class="side-chip" id="sideChip" hidden></span>
     </section>
 
     <div class="edit-buttons">
@@ -51,18 +52,49 @@
       <div id="layerLists"></div>
     </section>
 
-    <!-- 手順3：名前と完成 -->
+    <!-- 手順3：サイド -->
+    <section class="panel" aria-labelledby="stepSideTitle">
+      <h2 class="panel-title" id="stepSideTitle"><span class="step-num">3</span>サイドを選ぶ（なしでもOK）</h2>
+      <p class="panel-note">1つだけ選べます。段数には数えません。</p>
+      <div class="ing-grid" id="sideList"></div>
+    </section>
+
+    <!-- 手順4：名前・価格と完成 -->
     <section class="panel" aria-labelledby="stepNameTitle">
-      <h2 class="panel-title" id="stepNameTitle"><span class="step-num">3</span>名前を付けて完成</h2>
-      <label class="name-label" for="burgerName">バーガーの名前（必須・20文字まで）</label>
-      <input type="text" id="burgerName" class="name-input" maxlength="20" autocomplete="off" placeholder="例：週末ごほうびバーガー">
+      <h2 class="panel-title" id="stepNameTitle"><span class="step-num">4</span>名前と価格を決めて完成</h2>
+      <label class="name-label" for="burgerName">バーガーの名前（必須・20文字まで。自動で提案した名前を書き換えられます）</label>
+      <input type="text" id="burgerName" class="name-input" maxlength="20" autocomplete="off" placeholder="具材を積むと名前を提案します">
+
+      <label class="name-label price-label" for="burgerPrice">販売価格（円）</label>
+      <div class="price-row">
+        <input type="number" id="burgerPrice" class="name-input price-input" inputmode="numeric" min="1" max="99999" step="1" autocomplete="off">
+        <span class="price-unit">円</span>
+      </div>
+      <dl class="price-summary">
+        <div><dt>合計原価</dt><dd id="sumCost">0円</dd></div>
+        <div><dt>価格</dt><dd id="sumPrice">-</dd></div>
+        <div><dt>1個あたりの利益</dt><dd id="sumProfit">-</dd></div>
+      </dl>
+      <p class="price-warning" id="priceWarning" hidden></p>
+
       <p class="panel-note" id="finishNote"></p>
       <button type="button" class="btn btn-primary btn-big" id="finishBtn">完成</button>
     </section>
   </main>
 
+  <!-- 調理法の選択 -->
+  <div class="sheet-backdrop" id="methodSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="methodTitle">
+      <h2 class="sheet-title" id="methodTitle">調理法を選ぶ</h2>
+      <div class="method-list" id="methodList"></div>
+      <button type="button" class="btn btn-sub sheet-cancel" id="methodCancel">やめる</button>
+    </div>
+  </div>
+
   <script src="js/data.js"></script>
+  <script src="js/scoring.js"></script>
   <script src="js/save.js"></script>
+  <script src="js/view.js"></script>
   <script src="js/create.js"></script>
 </body>
 </html>

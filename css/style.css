@@ -482,3 +482,192 @@ body {
 }
 .name-input:focus { outline: none; border-color: var(--accent); }
 #finishNote { margin-top: 8px; margin-bottom: 0; }
+
+/* ========== 指示文02：調理法・サイド・価格 ========== */
+.ing-cook {
+  font-size: 0.68rem;
+  color: var(--accent-dark);
+  margin-top: 2px;
+  line-height: 1.3;
+}
+.ing-swatch-side { border-radius: 30% 30% 45% 45%; }
+.ing-swatch-main { border-radius: 40%; }
+
+/* 調理法による見た目（色は JS で少し変える。ここではツヤと焼き目） */
+.layer.cook-grill:not(.bun)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(115deg, rgba(40, 20, 10, 0) 0 14px, rgba(40, 20, 10, 0.28) 14px 17px);
+  pointer-events: none;
+}
+.layer.cook-fry { box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.3), inset 0 2px 3px rgba(255, 240, 200, 0.6), 0 3px 4px rgba(0, 0, 0, 0.3); }
+.layer.cook-fry:not(.bun)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle, rgba(255, 220, 150, 0.5) 1px, transparent 2px) 0 0 / 6px 6px;
+  pointer-events: none;
+}
+.layer.cook-simmer { background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.15) 40%, rgba(0, 0, 0, 0.15) 100%); }
+.bun-top.cook-grill { box-shadow: inset 0 -6px 6px rgba(70, 30, 0, 0.35), inset 0 2px 2px rgba(255, 255, 255, 0.35), 0 3px 4px rgba(0, 0, 0, 0.28); }
+.layer .layer-label { position: relative; z-index: 1; }
+
+.side-chip {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: bold;
+}
+
+/* 調理法の選択（下から出るシート） */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(58, 36, 20, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet-backdrop[hidden] { display: none; }
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  background: var(--panel);
+  border-radius: 18px 18px 0 0;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  animation: sheet-up 0.18s ease-out;
+}
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet-title { margin: 0 0 10px; font-size: 1.05rem; }
+.method-list { display: grid; gap: 8px; }
+.method-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fffdf9;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.method-btn:active { transform: scale(0.98); }
+.method-name { font-weight: bold; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+.method-rec { font-size: 0.7rem; background: var(--accent); color: #fff; border-radius: 999px; padding: 1px 8px; }
+.method-effect { font-size: 0.8rem; color: var(--ink-sub); }
+.sheet-cancel { width: 100%; margin-top: 10px; }
+
+/* 価格 */
+.price-label { margin-top: 14px; }
+.price-row { display: flex; align-items: center; gap: 8px; }
+.price-input { flex: 1; }
+.price-unit { font-weight: bold; }
+.price-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.price-summary > div {
+  background: #fff7ec;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 8px;
+  text-align: center;
+}
+.price-summary dt { font-size: 0.72rem; color: var(--ink-sub); }
+.price-summary dd { margin: 0; font-weight: bold; font-variant-numeric: tabular-nums; }
+.price-summary dd.is-minus { color: #c0271b; }
+.price-warning {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #ffe3dd;
+  color: #a3180d;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+/* ========== 評価発表画面 ========== */
+.eval-name {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: bold;
+  word-break: break-all;
+}
+.eval-stage { --stage-h: clamp(170px, 26vh, 240px); }
+
+.rating-panel { text-align: center; cursor: pointer; user-select: none; }
+.rating-caption { margin: 0; color: var(--ink-sub); font-weight: bold; }
+.rating-number {
+  font-size: 4.5rem;
+  line-height: 1.1;
+  font-weight: bold;
+  color: var(--accent);
+  text-shadow: 3px 3px 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.rating-number.is-unrated { font-size: 2rem; text-shadow: none; color: var(--ink-sub); }
+.rating-panel.is-tame .rating-number { animation: tame 0.12s linear infinite; }
+.rating-panel.is-final .rating-number { animation: pop 0.45s ease-out; }
+@keyframes tame { 0% { transform: translateX(-2px); } 50% { transform: translateX(2px); } 100% { transform: translateX(-2px); } }
+@keyframes pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.rating-gauge { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 6px 0 4px; }
+.gauge-seg { height: 14px; border-radius: 4px; background: #efe3d2; transition: background 0.15s; }
+.gauge-seg.is-on { background: var(--accent); }
+.rating-total { margin: 6px 0 0; font-weight: bold; min-height: 1.5em; }
+.rating-skip { margin-top: 6px; }
+.rating-skip[hidden] { display: none; }
+
+.discovery {
+  text-align: center;
+  background: linear-gradient(135deg, #fff3c4, #ffd76a);
+  border-color: #e6b23a;
+  animation: pop 0.5s ease-out;
+}
+.discovery p { margin: 0; }
+.discovery-title { font-size: 1.4rem; font-weight: bold; color: #a3180d; }
+.discovery-name { font-size: 1.2rem; font-weight: bold; }
+.discovery-money { font-size: 0.9rem; margin-top: 4px !important; }
+
+.breakdown { display: grid; gap: 8px; }
+.bd-row { display: grid; grid-template-columns: 7.5em 1fr 4.2em; align-items: center; gap: 8px; }
+.bd-label { font-size: 0.85rem; font-weight: bold; display: flex; flex-direction: column; line-height: 1.25; }
+.bd-concept {
+  align-self: flex-start;
+  margin-top: 2px;
+  font-size: 0.68rem;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 7px;
+}
+.bd-bar { height: 14px; background: #efe3d2; border-radius: 7px; overflow: hidden; }
+.bd-fill { display: block; height: 100%; background: var(--accent); border-radius: 7px; transition: width 0.7s ease-out; }
+.bd-value { font-size: 0.8rem; text-align: right; font-variant-numeric: tabular-nums; }
+.breakdown-bonus { margin: 10px 0 0; font-weight: bold; color: var(--accent-dark); }
+
+.voices { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.voice {
+  position: relative;
+  background: #fff7ec;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 12px;
+  font-weight: bold;
+}
+.voice-low { background: #f4f1ee; }

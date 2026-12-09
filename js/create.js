@@ -4,62 +4,72 @@
 
   var D = window.BurgerData;
   var S = window.BurgerSave;
+  var SC = window.BurgerScoring;
+  var V = window.BurgerView;
+  var yen = V.yen;
+
+  var PRICE_MIN = 1;
+  var PRICE_MAX = 99999;
+
+  var state = S.load();
+  var unlocked = state.unlocked;
+  function isUnlocked(id) { return unlocked.indexOf(id) >= 0; }
 
   // 作成中のバーガー
-  var bunId = null;   // 選んだバンズのID
-  var layers = [];    // 積んだ段のID（下から順）
+  var bunId = null;        // 選んだバンズのID
+  var bunMethod = "raw";   // バンズの調理法
+  var layers = [];         // 積んだ段（下から順）{ id, method }
+  var sideId = null;       // サイド（なしは null）
+  var nameEdited = false;  // 名前を自分で書き換えたら自動提案で上書きしない
+  var priceEdited = false; // 価格を自分で書き換えたら自動で上書きしない
+  var lastStackSig = null;
 
   var el = {
     totalCost: document.getElementById("totalCost"),
     layerCount: document.getElementById("layerCount"),
     stack: document.getElementById("stack"),
     stageHint: document.getElementById("stageHint"),
+    sideChip: document.getElementById("sideChip"),
     undoBtn: document.getElementById("undoBtn"),
     resetBtn: document.getElementById("resetBtn"),
     bunList: document.getElementById("bunList"),
     layerLists: document.getElementById("layerLists"),
     layerNote: document.getElementById("layerNote"),
+    sideList: document.getElementById("sideList"),
     nameInput: document.getElementById("burgerName"),
+    priceInput: document.getElementById("burgerPrice"),
+    sumCost: document.getElementById("sumCost"),
+    sumPrice: document.getElementById("sumPrice"),
+    sumProfit: document.getElementById("sumProfit"),
+    priceWarning: document.getElementById("priceWarning"),
     finishNote: document.getElementById("finishNote"),
-    finishBtn: document.getElementById("finishBtn")
+    finishBtn: document.getElementById("finishBtn"),
+    sheet: document.getElementById("methodSheet"),
+    sheetTitle: document.getElementById("methodTitle"),
+    methodList: document.getElementById("methodList"),
+    methodCancel: document.getElementById("methodCancel")
   };
 
   var bunButtons = [];
   var layerButtons = [];
+  var sideButtons = [];
 
-  function yen(n) {
-    return n.toLocaleString("ja-JP") + "円";
+  function currentBurger() {
+    return { bunId: bunId, bunMethod: bunMethod, layers: layers, sideId: sideId };
   }
-
-  // 背景色に対して読みやすい文字色を返す
-  function textColorFor(hex) {
-    var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
-    if (!m) return "#fff";
-    var r = parseInt(m[1], 16), g = parseInt(m[2], 16), b = parseInt(m[3], 16);
-    var lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    return lum > 0.6 ? "#3a2414" : "#fffaf0";
-  }
-
   function calcTotalCost() {
-    var total = 0;
-    var bun = bunId ? D.getById(bunId) : null;
-    if (bun) total += bun.cost;
-    layers.forEach(function (id) {
-      var ing = D.getById(id);
-      if (ing) total += ing.cost;
-    });
-    return total;
+    return SC.totalCost(currentBurger());
   }
 
   // 食材ボタンを1つ作る（名前・原価・一言説明）
-  function makeIngButton(ing, onClick) {
+  function makeIngButton(ing, swatchClass, onClick) {
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "ing-btn";
     btn.dataset.id = ing.id;
 
     var swatch = document.createElement("span");
-    swatch.className = "ing-swatch ing-swatch-" + ing.category;
+    swatch.className = "ing-swatch " + swatchClass;
     swatch.style.setProperty("--c", ing.color);
     swatch.setAttribute("aria-hidden", "true");
 
@@ -81,6 +91,15 @@
     body.appendChild(name);
     body.appendChild(cost);
     body.appendChild(desc);
+
+    // 調理法が2つ以上選べる食材は目印を付ける
+    if (ing.methods && ing.methods.length >= 2) {
+      var cook = document.createElement("span");
+      cook.className = "ing-cook";
+      cook.textContent = "調理法を選べる：" + ing.methods.map(function (m) { return D.getMethod(m).label; }).join("／");
+      body.appendChild(cook);
+    }
+
     btn.appendChild(swatch);
     btn.appendChild(body);
     btn.addEventListener("click", function () { onClick(ing); });
@@ -89,39 +108,123 @@
 
   function buildLists() {
     D.getByCategory("bun").forEach(function (ing) {
-      var btn = makeIngButton(ing, selectBun);
+      if (!isUnlocked(ing.id)) return;
+      var btn = makeIngButton(ing, "ing-swatch-bun", onBunTap);
       bunButtons.push(btn);
       el.bunList.appendChild(btn);
     });
 
     D.CATEGORIES.forEach(function (cat) {
       if (cat.id === "bun") return;
+      var list = D.getByCategory(cat.id).filter(function (ing) { return isUnlocked(ing.id); });
+      if (!list.length) return;
       var h = document.createElement("h3");
       h.className = "cat-title";
       h.textContent = cat.label;
       var grid = document.createElement("div");
       grid.className = "ing-grid";
-      D.getByCategory(cat.id).forEach(function (ing) {
-        var btn = makeIngButton(ing, addLayer);
+      list.forEach(function (ing) {
+        var btn = makeIngButton(ing, "ing-swatch-" + ing.category, onLayerTap);
         layerButtons.push(btn);
         grid.appendChild(btn);
       });
       el.layerLists.appendChild(h);
       el.layerLists.appendChild(grid);
     });
+
+    D.SIDES.forEach(function (side) {
+      if (!isUnlocked(side.id)) return;
+      var btn = makeIngButton(side, "ing-swatch-side", toggleSide);
+      var vol = document.createElement("span");
+      vol.className = "ing-cook";
+      vol.textContent = "ボリューム+" + side.volume + "・" + side.kcal + "kcal";
+      btn.querySelector(".ing-body").appendChild(vol);
+      sideButtons.push(btn);
+      el.sideList.appendChild(btn);
+    });
+  }
+
+  // ---- 調理法の選択 ----
+  var STAT_LABELS = { rich: "濃さ", fat: "脂", fresh: "さっぱり", spicy: "辛さ", sweet: "甘さ", sour: "酸味", volume: "ボリューム", kcal: "カロリー" };
+  function effectText(methodId) {
+    var eff = SC.COOKING_EFFECTS[methodId] || {};
+    var parts = Object.keys(eff).map(function (k) {
+      return STAT_LABELS[k] + (eff[k] > 0 ? "+" : "−") + Math.abs(eff[k]);
+    });
+    if (methodId === "simmer") parts.push("味のまとまり+" + SC.HARMONY.simmerBonus);
+    return parts.length ? parts.join("・") : "変化なし";
+  }
+
+  var pendingPick = null;
+  var lastFocus = null;
+
+  function chooseMethod(ing, onPick) {
+    if (!ing.methods || ing.methods.length < 2) {
+      onPick(ing.methods && ing.methods[0] ? ing.methods[0] : "raw");
+      return;
+    }
+    pendingPick = onPick;
+    lastFocus = document.activeElement;
+    el.sheetTitle.textContent = ing.name + "の調理法を選ぶ";
+    el.methodList.textContent = "";
+    ing.methods.forEach(function (mid) {
+      var m = D.getMethod(mid);
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "method-btn";
+      var name = document.createElement("span");
+      name.className = "method-name";
+      name.textContent = m.label;
+      if (mid === ing.recommended) {
+        var rec = document.createElement("span");
+        rec.className = "method-rec";
+        rec.textContent = "おすすめ";
+        name.appendChild(rec);
+      }
+      var eff = document.createElement("span");
+      eff.className = "method-effect";
+      eff.textContent = effectText(mid);
+      btn.appendChild(name);
+      btn.appendChild(eff);
+      btn.addEventListener("click", function () {
+        var cb = pendingPick;
+        closeSheet();
+        if (cb) cb(mid);
+      });
+      el.methodList.appendChild(btn);
+    });
+    el.sheet.hidden = false;
+    var first = el.methodList.querySelector("button");
+    if (first) first.focus();
+  }
+
+  function closeSheet() {
+    pendingPick = null;
+    el.sheet.hidden = true;
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
 
   // ---- 操作 ----
-  function selectBun(ing) {
-    // 具材は残したまま、バンズだけ差し替える
-    bunId = ing.id;
-    render();
+  function onBunTap(ing) {
+    chooseMethod(ing, function (method) {
+      // 具材は残したまま、バンズだけ差し替える
+      bunId = ing.id;
+      bunMethod = method;
+      render();
+    });
   }
 
-  function addLayer(ing) {
-    if (!bunId) return;
-    if (layers.length >= D.MAX_LAYERS) return;
-    layers.push(ing.id);
+  function onLayerTap(ing) {
+    if (!bunId || layers.length >= D.MAX_LAYERS) return;
+    chooseMethod(ing, function (method) {
+      if (!bunId || layers.length >= D.MAX_LAYERS) return;
+      layers.push({ id: ing.id, method: method });
+      render();
+    });
+  }
+
+  function toggleSide(side) {
+    sideId = sideId === side.id ? null : side.id; // もう一度タップで「なし」に戻す
     render();
   }
 
@@ -132,96 +235,66 @@
   }
 
   function resetAll() {
-    if (!bunId && layers.length === 0) return;
-    if (!window.confirm("バンズも具材も全て取り消して、最初からやり直しますか？")) return;
+    if (!bunId && layers.length === 0 && !sideId) return;
+    if (!window.confirm("バンズも具材もサイドも全て取り消して、最初からやり直しますか？")) return;
     bunId = null;
+    bunMethod = "raw";
     layers = [];
+    sideId = null;
     render();
   }
 
+  // ---- 価格 ----
+  function readPrice() {
+    var raw = el.priceInput.value.trim();
+    if (!/^\d+$/.test(raw)) return null;
+    var n = parseInt(raw, 10);
+    if (n < PRICE_MIN || n > PRICE_MAX) return null;
+    return n;
+  }
+
   function finish() {
-    var name = el.nameInput.value.trim();
     if (!canFinish()) { render(); return; }
-    var state = S.load();
-    var ok = S.addBurger({
-      name: name,
+    var saved = S.addBurger({
+      name: el.nameInput.value.trim(),
       bunId: bunId,
-      layerIds: layers.slice(),
-      totalCost: calcTotalCost(),
-      week: state.week
+      bunMethod: bunMethod,
+      layers: layers.map(function (l) { return { id: l.id, method: l.method }; }),
+      sideId: sideId,
+      price: readPrice(),
+      totalCost: calcTotalCost()
     });
-    if (!ok) {
+    if (!saved) {
       window.alert("保存できませんでした。ブラウザの設定（プライベートモード等）を確認してください。");
       return;
     }
-    window.location.href = "index.html";
+    window.location.href = "evaluate.html?id=" + encodeURIComponent(saved.id);
   }
 
   function canFinish() {
-    return !!bunId && layers.length >= 1 && el.nameInput.value.trim() !== "";
+    return !!bunId && layers.length >= 1 && el.nameInput.value.trim() !== "" && readPrice() !== null;
   }
 
   // ---- 表示 ----
-  function makeBunEl(bun, isTop) {
-    var div = document.createElement("div");
-    div.className = "layer bun " + (isTop ? "bun-top" : "bun-bottom") + (bun.id === "bun_sesame" ? " bun-seeds" : "");
-    div.style.setProperty("--c", bun.color);
-    var label = document.createElement("span");
-    label.className = "layer-label";
-    label.style.color = textColorFor(bun.color);
-    label.textContent = bun.name;
-    if (isTop) div.appendChild(label); // 名前は上のバンズにだけ表示
-    return div;
-  }
-
-  function renderStack() {
-    el.stack.textContent = "";
-    var bun = bunId ? D.getById(bunId) : null;
-    if (!bun) {
-      var empty = document.createElement("div");
-      empty.className = "stack-empty";
-      empty.textContent = "お皿の上はまだ空っぽです";
-      el.stack.appendChild(empty);
-      return;
-    }
-
-    // 上から順にDOMへ並べる（上のバンズ → 最後に積んだ段 … 最初に積んだ段 → 下のバンズ）
-    el.stack.appendChild(makeBunEl(bun, true));
-    for (var i = layers.length - 1; i >= 0; i--) {
-      var ing = D.getById(layers[i]);
-      if (!ing) continue;
-      var div = document.createElement("div");
-      div.className = "layer layer-" + ing.category + " ing-" + ing.id;
-      div.style.setProperty("--c", ing.color);
-      var label = document.createElement("span");
-      label.className = "layer-label";
-      label.style.color = textColorFor(ing.color);
-      label.textContent = (i + 1) + "段目　" + ing.name;
-      div.appendChild(label);
-      el.stack.appendChild(div);
-    }
-    el.stack.appendChild(makeBunEl(bun, false));
-  }
-
-  // バーガーが常に枠内に全部見えるよう、高すぎる時だけ縮小する
-  function fitStack() {
-    var stage = el.stack.parentNode;
-    var cs = window.getComputedStyle(stage);
-    var avail = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    var h = el.stack.offsetHeight;
-    var scale = h > avail && h > 0 ? avail / h : 1;
-    el.stack.style.transform = scale < 1 ? "scale(" + scale.toFixed(3) + ")" : "";
-  }
-
   function render() {
     var full = layers.length >= D.MAX_LAYERS;
+    var cost = calcTotalCost();
 
-    el.totalCost.textContent = yen(calcTotalCost());
+    el.totalCost.textContent = yen(cost);
     el.layerCount.textContent = layers.length + " / " + D.MAX_LAYERS;
     el.layerCount.classList.toggle("is-full", full);
 
-    renderStack();
-    fitStack();
+    // 積み上げが変わった時だけ描き直す（名前・価格の入力のたびに落下演出が出ないように）
+    var sig = JSON.stringify([bunId, bunMethod, layers]);
+    if (sig !== lastStackSig) {
+      lastStackSig = sig;
+      V.renderStack(el.stack, { bunId: bunId, bunMethod: bunMethod, layers: layers });
+      V.fitStack(el.stack);
+    }
+
+    var side = sideId ? D.getSideById(sideId) : null;
+    el.sideChip.hidden = !side;
+    el.sideChip.textContent = side ? "＋" + side.name : "";
 
     bunButtons.forEach(function (btn) {
       var sel = btn.dataset.id === bunId;
@@ -230,6 +303,11 @@
     });
     layerButtons.forEach(function (btn) {
       btn.disabled = !bunId || full;
+    });
+    sideButtons.forEach(function (btn) {
+      var sel = btn.dataset.id === sideId;
+      btn.classList.toggle("is-selected", sel);
+      btn.setAttribute("aria-pressed", sel ? "true" : "false");
     });
 
     if (!bunId) {
@@ -244,13 +322,37 @@
     }
 
     el.undoBtn.disabled = layers.length === 0;
-    el.resetBtn.disabled = !bunId && layers.length === 0;
+    el.resetBtn.disabled = !bunId && layers.length === 0 && !sideId;
+
+    // 名前と価格の自動提案（自分で書き換えた後は上書きしない）
+    if (!nameEdited) el.nameInput.value = SC.suggestName(layers);
+    if (!priceEdited) el.priceInput.value = bunId ? String(SC.defaultPrice(cost)) : "";
+
+    var price = readPrice();
+    el.sumCost.textContent = yen(cost);
+    el.sumPrice.textContent = price === null ? "-" : yen(price);
+    if (price === null) {
+      el.sumProfit.textContent = "-";
+      el.sumProfit.className = "";
+    } else {
+      var profit = price - cost;
+      el.sumProfit.textContent = (profit < 0 ? "−" : "") + yen(Math.abs(profit));
+      el.sumProfit.className = profit < 0 ? "is-minus" : "";
+    }
+    if (bunId && price !== null && price < cost) {
+      el.priceWarning.hidden = false;
+      el.priceWarning.textContent = "原価割れです！ 1個売るごとに " + yen(cost - price) + " の赤字になります";
+    } else {
+      el.priceWarning.hidden = true;
+      el.priceWarning.textContent = "";
+    }
 
     var missing = [];
     if (!bunId) missing.push("バンズ");
     if (layers.length === 0) missing.push("具材かソース1段以上");
     if (el.nameInput.value.trim() === "") missing.push("名前");
-    el.finishNote.textContent = missing.length ? "完成には " + missing.join("・") + " が必要です" : "準備OK！「完成」で保存してホームに戻ります";
+    if (price === null) missing.push("価格（" + PRICE_MIN + "〜" + PRICE_MAX.toLocaleString("ja-JP") + "円の整数）");
+    el.finishNote.textContent = missing.length ? "完成には " + missing.join("・") + " が必要です" : "準備OK！「完成」で評価発表へ進みます";
     el.finishBtn.disabled = !canFinish();
   }
 
@@ -258,7 +360,11 @@
   el.undoBtn.addEventListener("click", undo);
   el.resetBtn.addEventListener("click", resetAll);
   el.finishBtn.addEventListener("click", finish);
-  el.nameInput.addEventListener("input", render);
-  window.addEventListener("resize", fitStack);
+  el.nameInput.addEventListener("input", function () { nameEdited = true; render(); });
+  el.priceInput.addEventListener("input", function () { priceEdited = true; render(); });
+  el.methodCancel.addEventListener("click", closeSheet);
+  el.sheet.addEventListener("click", function (e) { if (e.target === el.sheet) closeSheet(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !el.sheet.hidden) closeSheet(); });
+  window.addEventListener("resize", function () { V.fitStack(el.stack); });
   render();
 })();
