@@ -9,20 +9,36 @@
   var yen = V.yen;
 
   // 客の声（項目ごとに高い時／低い時。各2案からランダムで1案）
+  // 食材名などを含む文言には when（そのバーガーに入っている時だけ使う条件）を付ける。
+  // 条件なしの文言は食材名を含まない形にしておくこと。
+  function hasLayer(b, id, method) {
+    return b.layers.some(function (l) { return l.id === id && (!method || l.method === method); });
+  }
+  function hasSauce(b) {
+    return b.layers.some(function (l) { var ing = D.getById(l.id); return ing && ing.category === "sauce"; });
+  }
+  function hasFried(b) {
+    return b.layers.some(function (l) {
+      var ing = D.getById(l.id);
+      return l.method === "fry" || (ing && ing.tags.indexOf("揚げ物") >= 0);
+    });
+  }
   var VOICES = {
-    harmony:  { high: ["チーズと焼いたパティの相性が最高", "全体のバランスがよくまとまってる"],
-                low:  ["組み合わせがちぐはぐかも", "何味かよく分からなかった"] },
-    strength: { high: ["味がしっかりしてて満足", "ソースの効かせ方がうまい"],
-                low:  ["ちょっと味が薄いかも", "味が濃すぎて後半きつい"] },
-    volume:   { high: ["食べごたえがすごい", "これ1個でお腹いっぱい"],
-                low:  ["もう少しボリュームがほしい", "軽すぎて物足りない"] },
-    color:    { high: ["見た目がカラフルで食欲そそる", "写真に撮りたくなる見た目"],
-                low:  ["見た目がちょっと地味かも", "色が少なくてさみしい"] },
-    value:    { high: ["この味でこの値段はお得", "また買いたくなる値段"],
-                low:  ["値段のわりに物足りない", "もう少し安いとうれしい"] },
-    edge:     { high: ["ここまで振り切った味は他にない", "好きな人にはたまらない一品"] },
-    cooking:  { low:  ["焼き加減がもう一歩かも", "揚げ物は揚げたてがよかった"] }
+    harmony:  { high: [{ text: "チーズと焼いたパティの相性が最高", when: function (b) { return hasLayer(b, "top_cheese") && hasLayer(b, "main_beef", "grill"); } },
+                       { text: "全体のバランスがよくまとまってる" }],
+                low:  [{ text: "組み合わせがちぐはぐかも" }, { text: "何味かよく分からなかった" }] },
+    strength: { high: [{ text: "味がしっかりしてて満足" }, { text: "ソースの効かせ方がうまい", when: hasSauce }],
+                low:  [{ text: "ちょっと味が薄いかも" }, { text: "味が濃すぎて後半きつい" }] },
+    volume:   { high: [{ text: "食べごたえがすごい" }, { text: "これ1個でお腹いっぱい" }],
+                low:  [{ text: "もう少しボリュームがほしい" }, { text: "軽すぎて物足りない" }] },
+    color:    { high: [{ text: "見た目がカラフルで食欲そそる" }, { text: "写真に撮りたくなる見た目" }],
+                low:  [{ text: "見た目がちょっと地味かも" }, { text: "色が少なくてさみしい" }] },
+    value:    { high: [{ text: "この味でこの値段はお得" }, { text: "また買いたくなる値段" }],
+                low:  [{ text: "値段のわりに物足りない" }, { text: "もう少し安いとうれしい" }] },
+    edge:     { high: [{ text: "ここまで振り切った味は他にない" }, { text: "好きな人にはたまらない一品" }] },
+    cooking:  { low:  [{ text: "焼き加減がもう一歩かも" }, { text: "揚げ物は揚げたてがよかった", when: hasFried }] }
   };
+  var LOW_VOICE_RATIO = 0.7; // 達成率（得点÷配点）がこれ未満の時だけ「低」コメントを出す
 
   // 演出の速さ（ミリ秒）
   var STEP_MS = 230;  // 1つ上がる間隔
@@ -53,31 +69,35 @@
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function fmtPts(n) { return (Math.round(n * 10) / 10).toString(); }
 
-  // 客の声を選ぶ：1件目＝一番高い項目の「高」、2件目＝一番低い項目の「低」、
-  // 3件目＝2番目に高い項目の「高」。比べるのは 得点÷配点。同じ割合なら上の項目を優先。
+  // 客の声を選ぶ（比べるのは 得点÷配点。同じ割合なら上の項目を優先）
+  // - 1件目：一番高い項目の「高」
+  // - 2件目：一番低い項目の「低」。ただし達成率7割未満の項目がある時だけ
+  // - 3件目：2番目に高い項目の「高」
+  //   （7割未満の項目が無い時は「低」を出さず、「高」を2件）
   // 案が無い組み合わせ（尖り・低／調理の適合・高）は次の項目に回す。
-  function chooseVoices(scores) {
+  function chooseVoices(scores, burger) {
     var list = SC.ITEMS.map(function (it, idx) {
       return { key: it.key, idx: idx, ratio: scores[it.key] / SC.WEIGHTS[it.key] };
     });
     var highOrder = list.slice().sort(function (a, b) { return b.ratio - a.ratio || a.idx - b.idx; })
       .filter(function (x) { return VOICES[x.key].high; });
     var lowOrder = list.slice().sort(function (a, b) { return a.ratio - b.ratio || a.idx - b.idx; })
-      .filter(function (x) { return VOICES[x.key].low; });
+      .filter(function (x) { return VOICES[x.key].low && x.ratio < LOW_VOICE_RATIO; });
 
     var used = {};
     var out = [];
     function take(order, kind) {
       for (var i = 0; i < order.length; i++) {
-        if (!used[order[i].key]) {
-          used[order[i].key] = true;
-          out.push({ key: order[i].key, kind: kind, text: pick(VOICES[order[i].key][kind]) });
-          return;
-        }
+        if (used[order[i].key]) continue;
+        var options = VOICES[order[i].key][kind].filter(function (v) { return !v.when || v.when(burger); });
+        if (!options.length) continue;
+        used[order[i].key] = true;
+        out.push({ key: order[i].key, kind: kind, text: pick(options).text });
+        return;
       }
     }
     take(highOrder, "high");
-    take(lowOrder, "low");
+    if (lowOrder.length) take(lowOrder, "low");
     take(highOrder, "high");
     return out;
   }
@@ -166,9 +186,9 @@
     });
   }
 
-  function renderVoices(scores) {
+  function renderVoices(scores, burger) {
     el.voices.textContent = "";
-    chooseVoices(scores).forEach(function (v) {
+    chooseVoices(scores, burger).forEach(function (v) {
       var li = document.createElement("li");
       li.className = "voice voice-" + v.kind;
       li.textContent = "「" + v.text + "」";
@@ -206,7 +226,7 @@
       el.details.hidden = false;
       renderDiscoveries(burger);
       renderBreakdown(ev);
-      renderVoices(ev.scores);
+      renderVoices(ev.scores, burger);
       renderPrice(burger);
     }
 

@@ -248,14 +248,23 @@
     return colorPoints(Object.keys(hues).length);
   }
 
-  // 尖り：一致度が高いものを1つ。同点なら上の行（CONCEPTS の順）を優先
+  // 尖り：一致度が高いものを1つ。同点なら CONCEPTS の並び順（優先順位）で決める
+  // 優先順位（一致度が同じ時）：和風特化 ＞ 激辛特化 ＞ ガッツリ系 ＞ ヘルシー系 ＞ ベジタリアン向け
+  // ベジタリアン向けは「肉・魚を使わない」という消去法の判定なので最後
   var CONCEPTS = [
     {
-      id: "vegetarian", name: "ベジタリアン向け",
+      id: "wafu", name: "和風特化",
       match: function (c) {
-        if (c.hasMeatFish) return 0;
-        // 厚揚げ・野菜の段がバンズ以外の段の半分以上なら「中心」
-        return c.vegOrAtsuageLayers * 2 >= c.layerCount ? 1 : 0.6;
+        if (c.wafuItems * 2 > c.itemCount) return 1;
+        if (c.wafuItems * 2 >= c.itemCount) return 0.6;
+        return 0;
+      }
+    },
+    {
+      id: "spicy", name: "激辛特化",
+      match: function (c) {
+        if (!c.hasChili) return 0;
+        return c.spicyTotal >= 6 ? 1 : 0.6;
       }
     },
     {
@@ -275,18 +284,11 @@
       }
     },
     {
-      id: "wafu", name: "和風特化",
+      id: "vegetarian", name: "ベジタリアン向け",
       match: function (c) {
-        if (c.wafuItems * 2 > c.itemCount) return 1;
-        if (c.wafuItems * 2 >= c.itemCount) return 0.6;
-        return 0;
-      }
-    },
-    {
-      id: "spicy", name: "激辛特化",
-      match: function (c) {
-        if (!c.hasChili) return 0;
-        return c.spicyTotal >= 6 ? 1 : 0.6;
+        if (c.hasMeatFish) return 0;
+        // 厚揚げ・野菜の段がバンズ以外の段の半分以上なら「中心」
+        return c.vegOrAtsuageLayers * 2 >= c.layerCount ? 1 : 0.6;
       }
     }
   ];
@@ -366,9 +368,15 @@
     var knownCombos = combos.filter(function (c) { return discovered.indexOf(c.id) >= 0; });
     var bonus = knownCombos.length * COMBO_BONUS_POINTS;
 
-    var sum = 0;
-    ITEMS.forEach(function (it) { sum += scores[it.key]; });
-    var total = round1(clamp(sum + bonus, 0, MAX_TOTAL));
+    // 合計は「表示する各項目（小数第1位）」の合計と一致させる。
+    // 各項目を小数第1位にそろえてから、10倍した整数で足して誤差を出さない
+    var tenths = 0;
+    ITEMS.forEach(function (it) {
+      scores[it.key] = round1(scores[it.key]);
+      tenths += Math.round(scores[it.key] * 10);
+    });
+    tenths += Math.round(bonus * 10);
+    var total = clamp(tenths, 0, MAX_TOTAL * 10) / 10;
 
     return {
       scores: scores,
