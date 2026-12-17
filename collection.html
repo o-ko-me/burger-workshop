@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>コレクション | バーガー発明工房</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app collection-page">
+    <header class="create-header">
+      <a class="back-link" href="index.html">← ホーム</a>
+      <h1 class="create-title">コレクション</h1>
+    </header>
+
+    <div class="sort-bar" role="group" aria-label="並べ替え">
+      <span class="sort-label">並べ替え</span>
+      <button type="button" class="sort-btn" data-sort="new">新しい順</button>
+      <button type="button" class="sort-btn" data-sort="rating">評価順</button>
+      <button type="button" class="sort-btn" data-sort="sales">売上順</button>
+    </div>
+
+    <p class="panel panel-note" id="empty" hidden>まだバーガーがありません。完成したバーガーは自動でここに記録されます。</p>
+    <ul class="col-list" id="list"></ul>
+
+    <a class="btn btn-sub btn-big" href="index.html">ホームへ戻る</a>
+  </main>
+
+  <!-- 詳細 -->
+  <div class="sheet-backdrop" id="detail" hidden>
+    <div class="sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="dName">
+      <h2 class="sheet-title" id="dName"></h2>
+      <div class="stage detail-stage">
+        <div class="stack" id="dStack"></div>
+        <span class="side-chip" id="dSide" hidden></span>
+      </div>
+      <dl class="status-list" id="dInfo"></dl>
+      <a class="btn btn-primary btn-big" id="remakeBtn" href="#">このバーガーをもとに作り直す（改良する）</a>
+      <button type="button" class="btn btn-sub sheet-cancel" id="closeBtn">閉じる</button>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/sales.js"></script>
+  <script src="js/requests.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/view.js"></script>
+  <script src="js/collection.js"></script>
+</body>
+</html>

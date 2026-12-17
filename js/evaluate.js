@@ -186,6 +186,27 @@
     });
   }
 
+  // お題の達成（評価が終わった時に判定済み。報酬は保存時に資金へ加えてある）
+  function renderAchieved(burger) {
+    (burger.achievedRequests || []).forEach(function (a) {
+      var box = document.createElement("section");
+      box.className = "panel discovery request-done";
+      var big = document.createElement("p");
+      big.className = "discovery-title";
+      big.textContent = "お題 達成！";
+      var nm = document.createElement("p");
+      nm.className = "discovery-name";
+      nm.textContent = a.text;
+      var money = document.createElement("p");
+      money.className = "discovery-money";
+      money.textContent = "報酬 +" + yen(a.reward) + "（新しいお題と入れ替わりました）";
+      box.appendChild(big);
+      box.appendChild(nm);
+      box.appendChild(money);
+      el.discoveries.appendChild(box);
+    });
+  }
+
   function renderVoices(scores, burger) {
     el.voices.textContent = "";
     chooseVoices(scores, burger).forEach(function (v) {
@@ -225,6 +246,7 @@
       el.skipBtn.hidden = true;
       el.details.hidden = false;
       renderDiscoveries(burger);
+      renderAchieved(burger);
       renderBreakdown(ev);
       renderVoices(ev.scores, burger);
       renderPrice(burger);

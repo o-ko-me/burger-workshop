@@ -1,4 +1,4 @@
-// 食材データ（フェーズ1：食材25種＋サイド3種）
+// 食材データ（フェーズ1：食材25種＋サイド3種。指示文03で解放式の食材6種を追加）
 // 各食材のプロパティ：
 //   id       … 食材ID（保存データでも使う。変更しないこと）
 //   name     … 名前
@@ -13,6 +13,7 @@
 //   tags        … タグ
 //   methods     … 選べる調理法（raw=そのまま / grill=焼く / fry=揚げる / simmer=煮る）
 //   recommended … 推奨の調理法（調理の適合の判定に使う）
+//   unlockCost  … （解放式の食材だけ）解放にかかる資金
 (function () {
   "use strict";
 
@@ -80,7 +81,21 @@
     { id: "sauce_chili",    name: "チリソース",       category: "sauce", cost: 20, color: "#d94a1e", desc: "ピリッと刺激的な辛さ",
       rich: 2, fat: 0, fresh: 0, spicy: 5, sweet: 0, sour: 1, volume: 0, kcal: 25, hue: "赤", rarity: 1, tags: ["辛い系"], methods: ["raw"], recommended: "raw" },
     { id: "sauce_wasabi",   name: "わさびマヨ",       category: "sauce", cost: 25, color: "#c4d79a", desc: "ツンと香るさわやかな辛み",
-      rich: 2, fat: 3, fresh: 1, spicy: 3, sweet: 0, sour: 0, volume: 0, kcal: 70, hue: "緑", rarity: 2, tags: ["和風","辛い系"], methods: ["raw"], recommended: "raw" }
+      rich: 2, fat: 3, fresh: 1, spicy: 3, sweet: 0, sour: 0, volume: 0, kcal: 70, hue: "緑", rarity: 2, tags: ["和風","辛い系"], methods: ["raw"], recommended: "raw" },
+
+    // ---- 指示文03で追加：最初は未解放。図鑑で資金を使って解放する（unlockCost＝解放にかかる資金） ----
+    { id: "top_napolitan", name: "ナポリタン",       category: "topping", cost: 70, color: "#d9542f", desc: "ケチャップ炒めの懐かしい麺", unlockCost: 5000,
+      rich: 3, fat: 2, fresh: 0, spicy: 0, sweet: 1, sour: 1, volume: 3, kcal: 260, hue: "赤", rarity: 3, tags: ["洋風"], methods: ["grill"], recommended: "grill" },
+    { id: "top_kimchi",    name: "キムチ",           category: "topping", cost: 50, color: "#c9392a", desc: "ピリ辛で発酵のうまみ", unlockCost: 5000,
+      rich: 2, fat: 0, fresh: 1, spicy: 4, sweet: 0, sour: 2, volume: 1, kcal: 40, hue: "赤", rarity: 3, tags: ["辛い系"], methods: ["raw"], recommended: "raw" },
+    { id: "top_hashbrown", name: "ハッシュドポテト", category: "topping", cost: 60, color: "#e2ae4a", desc: "カリッと香ばしいじゃがいも", unlockCost: 8000,
+      rich: 2, fat: 3, fresh: 0, spicy: 0, sweet: 0, sour: 0, volume: 2, kcal: 200, hue: "黄", rarity: 1, tags: ["洋風","揚げ物"], methods: ["fry"], recommended: "fry" },
+    { id: "top_croquette", name: "コロッケ",         category: "topping", cost: 80, color: "#b77a3a", desc: "ほくほく具だくさんの揚げたて", unlockCost: 10000,
+      rich: 3, fat: 3, fresh: 0, spicy: 0, sweet: 0, sour: 0, volume: 3, kcal: 240, hue: "茶", rarity: 1, tags: ["洋風","揚げ物"], methods: ["fry"], recommended: "fry" },
+    { id: "sauce_curry",   name: "カレーソース",     category: "sauce",   cost: 30, color: "#d39a2c", desc: "スパイス香るとろみソース", unlockCost: 8000,
+      rich: 3, fat: 1, fresh: 0, spicy: 3, sweet: 0, sour: 1, volume: 0, kcal: 50, hue: "黄", rarity: 2, tags: ["辛い系"], methods: ["raw"], recommended: "raw" },
+    { id: "top_mabo",      name: "麻婆豆腐",         category: "topping", cost: 90, color: "#b8442b", desc: "しびれる辛さのとろとろ豆腐", unlockCost: 12000,
+      rich: 3, fat: 2, fresh: 0, spicy: 4, sweet: 0, sour: 0, volume: 2, kcal: 180, hue: "赤", rarity: 3, tags: ["辛い系"], methods: ["simmer"], recommended: "simmer" }
   ];
 
   // サイドメニュー（段数には数えない。1つだけ選べる。選ばなくてもよい）
@@ -118,9 +133,14 @@
     getByCategory: function (cat) {
       return INGREDIENTS.filter(function (ing) { return ing.category === cat; });
     },
-    // 初期の解放済み一覧（食材25種＋サイド3種＝28種）
+    // 初期の解放済み一覧（食材25種＋サイド3種＝28種。unlockCost のある食材は最初は未解放）
     initialUnlocked: function () {
-      return INGREDIENTS.map(function (i) { return i.id; }).concat(SIDES.map(function (s) { return s.id; }));
+      return INGREDIENTS.filter(function (i) { return !i.unlockCost; })
+        .map(function (i) { return i.id; }).concat(SIDES.map(function (s) { return s.id; }));
+    },
+    // 資金で解放できる食材の一覧
+    getUnlockable: function () {
+      return INGREDIENTS.filter(function (i) { return !!i.unlockCost; });
     }
   };
 })();

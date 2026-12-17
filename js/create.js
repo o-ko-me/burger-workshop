@@ -356,7 +356,37 @@
     el.finishBtn.disabled = !canFinish();
   }
 
+  // 「改良する」から開いた時（create.html?remake=バーガーID）：元のバンズ・段・調理法・サイドを入れる。
+  // 名前は自動提案で入れ直し、価格は元の価格を最初に入れておく。完成したら新しいバーガーとして保存する
+  function loadRemake() {
+    var id = new URLSearchParams(window.location.search).get("remake");
+    if (!id) return;
+    var src = S.findBurger(state, id);
+    if (!src) return;
+    function usable(ingId, method) {
+      var ing = D.getById(ingId);
+      return !!ing && isUnlocked(ingId) && ing.methods.indexOf(method) >= 0;
+    }
+    if (usable(src.bunId, src.bunMethod) && D.getById(src.bunId).category === "bun") {
+      bunId = src.bunId;
+      bunMethod = src.bunMethod;
+    }
+    layers = src.layers.filter(function (l) { return usable(l.id, l.method); })
+      .slice(0, D.MAX_LAYERS).map(function (l) { return { id: l.id, method: l.method }; });
+    sideId = src.sideId && D.getSideById(src.sideId) && isUnlocked(src.sideId) ? src.sideId : null;
+    el.priceInput.value = String(src.price);
+    priceEdited = true;
+    var title = document.querySelector(".create-title");
+    if (title) title.textContent = "バーガーを改良";
+    var note = document.getElementById("remakeNote");
+    if (note) {
+      note.hidden = false;
+      note.textContent = "「" + src.name + "」をもとに作り直します（元のバーガーはそのまま残ります）";
+    }
+  }
+
   buildLists();
+  loadRemake();
   el.undoBtn.addEventListener("click", undo);
   el.resetBtn.addEventListener("click", resetAll);
   el.finishBtn.addEventListener("click", finish);

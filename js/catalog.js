@@ -1,0 +1,129 @@
+// 図鑑・食材解放画面
+(function () {
+  "use strict";
+
+  var D = window.BurgerData;
+  var S = window.BurgerSave;
+  var SC = window.BurgerScoring;
+  var V = window.BurgerView;
+  var yen = V.yen;
+
+  function $(id) { return document.getElementById(id); }
+
+  function swatch(color, cls) {
+    var s = document.createElement("span");
+    s.className = "ing-swatch " + (cls || "");
+    s.style.setProperty("--c", color);
+    s.setAttribute("aria-hidden", "true");
+    return s;
+  }
+
+  function render() {
+    var state = S.load();
+    var debt = S.isDebt(state);
+    var isUnlocked = function (id) { return state.unlocked.indexOf(id) >= 0; };
+
+    $("money").textContent = yen(state.money);
+    $("money").classList.toggle("is-debt", debt);
+    $("debtNote").hidden = !debt;
+
+    // 解放できる食材
+    var ul = $("unlockList");
+    ul.textContent = "";
+    D.getUnlockable().forEach(function (ing) {
+      var li = document.createElement("li");
+      li.className = "unlock";
+      li.appendChild(swatch(ing.color, "ing-swatch-" + ing.category));
+      var body = document.createElement("div");
+      body.className = "unlock-body";
+      var name = document.createElement("span");
+      name.className = "ing-name";
+      name.textContent = ing.name;
+      var desc = document.createElement("span");
+      desc.className = "ing-desc";
+      desc.textContent = ing.desc + "（原価 " + yen(ing.cost) + "）";
+      body.appendChild(name);
+      body.appendChild(desc);
+      li.appendChild(body);
+
+      var act = document.createElement("div");
+      act.className = "unlock-act";
+      if (isUnlocked(ing.id)) {
+        var done = document.createElement("span");
+        done.className = "mb-on";
+        done.textContent = "解放済み";
+        act.appendChild(done);
+      } else {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-primary";
+        btn.textContent = yen(ing.unlockCost) + "で解放";
+        var short = state.money < ing.unlockCost;
+        btn.disabled = debt || short;
+        act.appendChild(btn);
+        if (debt || short) {
+          var why = document.createElement("span");
+          why.className = "unlock-why";
+          why.textContent = debt ? "借金中" : "資金が足りない";
+          act.appendChild(why);
+        }
+        btn.addEventListener("click", function () {
+          if (!window.confirm(ing.name + "を " + yen(ing.unlockCost) + " で解放しますか？")) return;
+          var res = S.unlock(ing.id);
+          if (!res.ok) window.alert(res.reason);
+          render();
+        });
+      }
+      li.appendChild(act);
+      ul.appendChild(li);
+    });
+
+    // 黄金コンビ
+    var cl = $("comboList");
+    cl.textContent = "";
+    $("comboCount").textContent = state.discoveredCombos.length + " / " + SC.COMBOS.length;
+    SC.COMBOS.forEach(function (c, i) {
+      var li = document.createElement("li");
+      var found = state.discoveredCombos.indexOf(c.id) >= 0;
+      li.className = "combo" + (found ? " is-found" : "");
+      var num = document.createElement("span");
+      num.className = "combo-num";
+      num.textContent = String(i + 1);
+      var name = document.createElement("span");
+      name.className = "combo-name";
+      name.textContent = found ? c.name : "？？？（未発見）";
+      li.appendChild(num);
+      li.appendChild(name);
+      cl.appendChild(li);
+    });
+
+    // 食材（解放済み／未解放）
+    var il = $("ingList");
+    il.textContent = "";
+    var total = D.INGREDIENTS.length + D.SIDES.length;
+    var opened = D.INGREDIENTS.concat(D.SIDES).filter(function (i) { return isUnlocked(i.id); }).length;
+    $("ingCount").textContent = opened + " / " + total;
+    D.CATEGORIES.concat([{ id: "side", label: "サイド" }]).forEach(function (cat) {
+      var items = cat.id === "side" ? D.SIDES : D.getByCategory(cat.id);
+      var h = document.createElement("h3");
+      h.className = "cat-title";
+      h.textContent = cat.label;
+      var grid = document.createElement("ul");
+      grid.className = "ing-chips";
+      items.forEach(function (ing) {
+        var li = document.createElement("li");
+        var open = isUnlocked(ing.id);
+        li.className = "ing-chip" + (open ? "" : " is-locked");
+        li.appendChild(swatch(open ? ing.color : "#cfc3b4", "ing-swatch-" + (cat.id === "side" ? "side" : ing.category)));
+        var t = document.createElement("span");
+        t.textContent = open ? ing.name : ing.name + "（未解放）";
+        li.appendChild(t);
+        grid.appendChild(li);
+      });
+      il.appendChild(h);
+      il.appendChild(grid);
+    });
+  }
+
+  render();
+})();

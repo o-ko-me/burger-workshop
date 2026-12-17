@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>図鑑・食材解放 | バーガー発明工房</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app catalog-page">
+    <header class="create-header">
+      <a class="back-link" href="index.html">← ホーム</a>
+      <h1 class="create-title">図鑑・食材解放</h1>
+    </header>
+
+    <div class="cost-bar catalog-money" role="status" aria-live="polite">
+      <div class="cost-item">
+        <span class="cost-label">資金</span>
+        <span class="cost-value" id="money">-</span>
+      </div>
+    </div>
+    <p class="debt-note" id="debtNote" hidden>借金中は新しい食材を解放できません</p>
+
+    <section class="panel" aria-labelledby="unlockTitle">
+      <h2 class="panel-title" id="unlockTitle">新しい食材を解放する</h2>
+      <p class="panel-note">資金を使って解放すると、バーガー作成で使えるようになります。</p>
+      <ul class="unlock-list" id="unlockList"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="comboTitle">
+      <h2 class="panel-title" id="comboTitle">黄金コンビ図鑑 <span class="title-count" id="comboCount"></span></h2>
+      <ul class="combo-list" id="comboList"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="ingTitle">
+      <h2 class="panel-title" id="ingTitle">食材図鑑 <span class="title-count" id="ingCount"></span></h2>
+      <div id="ingList"></div>
+    </section>
+
+    <a class="btn btn-sub btn-big" href="index.html">ホームへ戻る</a>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/sales.js"></script>
+  <script src="js/requests.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/view.js"></script>
+  <script src="js/catalog.js"></script>
+</body>
+</html>

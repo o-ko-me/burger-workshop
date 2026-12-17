@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>看板メニュー | バーガー発明工房</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app menu-page">
+    <header class="create-header">
+      <a class="back-link" href="index.html">← ホーム</a>
+      <h1 class="create-title">看板メニュー</h1>
+    </header>
+
+    <section class="panel" aria-labelledby="slotTitle">
+      <h2 class="panel-title" id="slotTitle">いまの看板メニュー（3枠）</h2>
+      <p class="panel-note">ここに登録したバーガーだけが、1週間の営業で売れます。</p>
+      <ol class="slot-list" id="slots"></ol>
+    </section>
+
+    <section class="panel" aria-labelledby="listTitle">
+      <h2 class="panel-title" id="listTitle">作ったバーガーから選ぶ</h2>
+      <p class="panel-note" id="listNote"></p>
+      <ul class="menu-burgers" id="burgers"></ul>
+    </section>
+
+    <a class="btn btn-sub btn-big" href="index.html">ホームへ戻る</a>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/sales.js"></script>
+  <script src="js/requests.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/view.js"></script>
+  <script src="js/menu.js"></script>
+</body>
+</html>

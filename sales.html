@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>営業結果 | バーガー発明工房</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app sales-page">
+    <header class="create-header">
+      <a class="back-link" href="index.html">← ホーム</a>
+      <h1 class="create-title" id="title">1週間の営業結果</h1>
+    </header>
+
+    <p class="panel panel-note" id="noResult" hidden>まだ営業していません。ホームの「1週間営業する」から始めてください。</p>
+
+    <div id="content" hidden>
+      <section class="panel gameover" id="gameOver" hidden>
+        <p class="gameover-title">ゲームオーバー</p>
+        <p class="panel-note">資金が −100,000円 を下回ってしまいました。</p>
+        <button type="button" class="btn btn-primary btn-big" id="resetBtn">最初からやり直す</button>
+      </section>
+
+      <section class="panel" aria-labelledby="sumTitle">
+        <h2 class="panel-title" id="sumTitle">1週間のまとめ</h2>
+        <dl class="status-list" id="summary"></dl>
+        <p class="compare" id="compare" hidden></p>
+      </section>
+
+      <section class="panel" aria-labelledby="moneyTitle">
+        <h2 class="panel-title" id="moneyTitle">資金</h2>
+        <dl class="status-list" id="money"></dl>
+      </section>
+
+      <section class="panel" aria-labelledby="tableTitle">
+        <h2 class="panel-title" id="tableTitle">バーガーごと・客層ごとの販売数と売上</h2>
+        <p class="panel-note">相性（0〜100）が高い客層ほど売れます。</p>
+        <div id="tables"></div>
+      </section>
+
+      <section class="panel" id="expiredBox" hidden aria-labelledby="expiredTitle">
+        <h2 class="panel-title" id="expiredTitle">お題の入れ替え</h2>
+        <ul class="req-list" id="expired"></ul>
+      </section>
+    </div>
+
+    <a class="btn btn-primary btn-big" id="homeBtn" href="index.html">ホームへ戻る</a>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/sales.js"></script>
+  <script src="js/requests.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/view.js"></script>
+  <script src="js/salesResult.js"></script>
+</body>
+</html>

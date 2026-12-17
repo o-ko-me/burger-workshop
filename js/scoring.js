@@ -389,6 +389,35 @@
     };
   }
 
+  // 営業・お題で使う値（評価の計算と同じ決め方。バンズも1段分、サイドはボリュームとカロリーだけ）
+  // 平均値は小数第1位に四捨五入した値。concept は判定されたコンセプト（なければ null）
+  function metrics(burger) {
+    var items = itemsOf(burger);
+    var side = burger.sideId ? D.getSideById(burger.sideId) : null;
+    function avg(key) {
+      if (!items.length) return 0;
+      var sum = 0;
+      items.forEach(function (it) { sum += key === "rarity" ? it.ing.rarity : it.stats[key]; });
+      return round1(sum / items.length);
+    }
+    var hues = {};
+    items.forEach(function (it) { if (!it.isBun) hues[it.ing.hue] = true; });
+    var concept = judgeConcept(items, side);
+    return {
+      avgRich: avg("rich"),
+      avgFresh: avg("fresh"),
+      avgFat: avg("fat"),
+      avgRarity: avg("rarity"),
+      volume: volumeTotal(items, side),
+      kcal: kcalTotal(items, side),
+      colors: Object.keys(hues).length,
+      price: burger.price,
+      cost: typeof burger.totalCost === "number" ? burger.totalCost : totalCost(burger),
+      conceptId: concept ? concept.id : null,
+      conceptName: concept ? concept.name : "なし"
+    };
+  }
+
   function getCombo(id) {
     for (var i = 0; i < COMBOS.length; i++) if (COMBOS[i].id === id) return COMBOS[i];
     return null;
@@ -409,6 +438,7 @@
     findCombos: findCombos,
     getCombo: getCombo,
     evaluate: evaluate,
+    metrics: metrics,
     ratingOf: ratingOf
   };
 })();

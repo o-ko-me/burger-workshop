@@ -22,12 +22,19 @@
       </div>
     </section>
 
+    <!-- ゲームオーバー -->
+    <section class="panel gameover" id="gameOver" hidden>
+      <p class="gameover-title">ゲームオーバー</p>
+      <p class="panel-note">資金が −100,000円 を下回ってしまいました。</p>
+      <button type="button" class="btn btn-primary btn-big" id="resetBtn">最初からやり直す</button>
+    </section>
+
     <section class="panel status" aria-label="店の状況">
       <h2 class="panel-title">店の状況</h2>
       <dl class="status-list">
         <div class="status-row">
           <dt>資金</dt>
-          <dd id="money">-</dd>
+          <dd><span id="money">-</span><span class="debt-badge" id="debtBadge" hidden>借金中</span></dd>
         </div>
         <div class="status-row">
           <dt>ゲーム内週</dt>
@@ -48,12 +55,34 @@
       </dl>
     </section>
 
-    <a class="btn btn-primary btn-big" href="create.html">バーガーを作る</a>
+    <section class="panel" aria-labelledby="menuTitle">
+      <h2 class="panel-title" id="menuTitle">看板メニュー</h2>
+      <ol class="home-menu" id="homeMenu"></ol>
+    </section>
+
+    <section class="panel" aria-labelledby="reqTitle">
+      <h2 class="panel-title" id="reqTitle">お題リクエスト</h2>
+      <ul class="req-list" id="homeRequests"></ul>
+    </section>
+
+    <nav class="home-nav" aria-label="メニュー">
+      <a class="btn btn-primary btn-big" id="navCreate" href="create.html">バーガーを作る</a>
+      <div class="nav-grid">
+        <a class="btn btn-sub" id="navMenu" href="menu.html">看板メニュー</a>
+        <a class="btn btn-sub" id="navCollection" href="collection.html">コレクション</a>
+        <a class="btn btn-sub nav-wide" id="navCatalog" href="catalog.html">図鑑・食材解放</a>
+      </div>
+      <button type="button" class="btn btn-primary btn-big btn-run" id="runBtn">1週間営業する</button>
+      <p class="panel-note run-note" id="runNote"></p>
+    </nav>
   </main>
 
   <script src="js/data.js"></script>
   <script src="js/scoring.js"></script>
+  <script src="js/sales.js"></script>
+  <script src="js/requests.js"></script>
   <script src="js/save.js"></script>
+  <script src="js/view.js"></script>
   <script src="js/home.js"></script>
 </body>
 </html>
