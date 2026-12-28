@@ -157,6 +157,47 @@
     { id: "simmer", label: "煮る",     short: "煮" }
   ];
 
+  // スタッフ（指示文05）。全員、最初は未雇用。同時に雇えるのは MAX_STAFF 人まで。
+  // effect の数値は各計算（sales.js／requests.js／図鑑の価格）がこの表から読む
+  //   costRate        … 1週間の原価合計に掛ける（1円単位で切り捨て）
+  //   qtyRate         … 販売数（四捨五入する前）に掛ける
+  //   affinityBonus   … 全ての客層の相性に足す（その後 0〜100 に収める）
+  //   ratingCoefBonus … 評価係数に足す
+  //   unlockRate / unlockUnit … 食材解放・厨房拡張の価格に掛け、unlockUnit 円単位で切り捨てる
+  //   fixedCostCut    … 店の固定費から引く
+  //   rewardRate      … お題の報酬に掛ける（1円未満は切り捨て）
+  //   priceCoefUp     … 価格係数の表を1段良くする（表は sales.js）
+  var MAX_STAFF = 3;
+  var STAFF = [
+    { id: "S1", name: "田中ミサキ", role: "仕入れ担当",   ability: "営業の原価合計が15%安くなる",             hireCost: 10000, wage: 1800, quote: "「安く仕入れるのが私の仕事です」", effect: { costRate: 0.85 } },
+    { id: "S2", name: "佐藤ケン",   role: "接客担当",     ability: "販売数が15%増える",                       hireCost: 12000, wage: 2000, quote: "「笑顔で売ります！」",             effect: { qtyRate: 1.15 } },
+    { id: "S3", name: "鈴木アオイ", role: "宣伝担当",     ability: "全ての客層の相性が+8される",              hireCost: 10000, wage: 1800, quote: "「SNSで拡散しますね」",            effect: { affinityBonus: 8 } },
+    { id: "S4", name: "高橋ゴロウ", role: "料理人",       ability: "評価係数が+0.08される",                   hireCost: 15000, wage: 2500, quote: "「味は任せてください」",           effect: { ratingCoefBonus: 0.08 } },
+    { id: "S5", name: "伊藤ユキ",   role: "食材ハンター", ability: "食材解放と厨房拡張の価格が25%安くなる",   hireCost: 8000,  wage: 1200, quote: "「珍しい食材、見つけてきます」",   effect: { unlockRate: 0.75, unlockUnit: 100 } },
+    { id: "S6", name: "渡辺シゲ",   role: "倹約担当",     ability: "店の固定費が毎週2,000円安くなる",          hireCost: 6000,  wage: 1000, quote: "「無駄は敵です」",                 effect: { fixedCostCut: 2000 } },
+    { id: "S7", name: "山本リン",   role: "交渉人",       ability: "お題の報酬が50%増える",                   hireCost: 8000,  wage: 1200, quote: "「報酬はきっちりもらいます」",     effect: { rewardRate: 1.5 } },
+    { id: "S8", name: "中村タク",   role: "店長候補",     ability: "価格係数が1段良くなる",                   hireCost: 18000, wage: 3000, quote: "「値付けは私に任せて」",           effect: { priceCoefUp: true } }
+  ];
+  var staffById = {};
+  STAFF.forEach(function (st) { staffById[st.id] = st; });
+
+  // 雇用中のスタッフID一覧から、その能力（effect のキー）を持つスタッフを返す（いなければ null）
+  function staffWith(staffIds, key) {
+    for (var i = 0; i < (staffIds || []).length; i++) {
+      var st = staffById[staffIds[i]];
+      if (st && st.effect[key] !== undefined) return st;
+    }
+    return null;
+  }
+
+  // 食材解放・厨房拡張の価格（伊藤ユキ雇用中は25%引き、100円単位で切り捨て）
+  function unlockPrice(base, staffIds) {
+    var st = staffWith(staffIds, "unlockRate");
+    if (!st) return base;
+    var unit = st.effect.unlockUnit;
+    return Math.floor(base * st.effect.unlockRate / unit) * unit;
+  }
+
   var byId = {};
   INGREDIENTS.forEach(function (ing) { byId[ing.id] = ing; });
   var sideById = {};
@@ -169,6 +210,11 @@
     INGREDIENTS: INGREDIENTS,
     SIDES: SIDES,
     METHODS: METHODS,
+    STAFF: STAFF,
+    MAX_STAFF: MAX_STAFF,
+    getStaff: function (id) { return staffById[id] || null; },
+    staffWith: staffWith,
+    unlockPrice: unlockPrice,
     LAYERS_INITIAL: LAYERS_INITIAL,
     LAYERS_CAP: LAYERS_CAP,
     KITCHEN_UPGRADES: KITCHEN_UPGRADES,

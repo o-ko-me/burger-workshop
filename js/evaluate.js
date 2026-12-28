@@ -199,7 +199,9 @@
       nm.textContent = a.text;
       var money = document.createElement("p");
       money.className = "discovery-money";
-      money.textContent = "報酬 +" + yen(a.reward) + "（新しいお題と入れ替わりました）";
+      money.textContent = "報酬 +" + yen(a.reward) +
+        (a.baseReward && a.reward !== a.baseReward ? "（交渉人の効果で" + yen(a.baseReward) + "→" + yen(a.reward) + "）" : "") +
+        "。新しいお題と入れ替わりました";
       box.appendChild(big);
       box.appendChild(nm);
       box.appendChild(money);

@@ -114,22 +114,48 @@
     }
   ];
 
-  function affinity(seg, m) {
-    var a = AFFINITY_START + seg.score(m);
-    return Math.max(AFFINITY_MIN, Math.min(AFFINITY_MAX, a));
+  // 中村タク（店長候補）雇用中の価格係数：表を1段良くする
+  // 1.0未満→1.2のまま、1.0〜1.3未満→1.2、1.3〜2.0→1.1、2.0超〜3.0→1.0、3.0超→0.7
+  var PRICE_COEF_UP = { "1.2": 1.2, "1.1": 1.2, "1": 1.1, "0.7": 1.0, "0.4": 0.7 };
+
+  // 雇用中のスタッフ（ID一覧）から、営業に効く能力をまとめる
+  function staffMods(staffIds) {
+    var D = window.BurgerData;
+    function pick(key) { var st = D.staffWith(staffIds, key); return st ? { staff: st, value: st.effect[key] } : null; }
+    return {
+      affinity: pick("affinityBonus"),
+      priceCoef: pick("priceCoefUp"),
+      ratingCoef: pick("ratingCoefBonus"),
+      qty: pick("qtyRate"),
+      cost: pick("costRate"),
+      fixed: pick("fixedCostCut")
+    };
   }
 
   // 1つのバーガーの1週間分（層ごと）。rand は 0〜1 を返す関数（省略時は Math.random）
-  function sellBurger(burger, rand) {
+  // mods は staffMods() の値（省略時はスタッフなし）。
+  // スタッフの効き方（順番）：1.相性 → 2.価格係数 → 3.評価係数 → 4.販売数
+  // 比べるために、スタッフの能力が無い場合の値（base*）も同じ乱数で出しておく
+  function sellBurger(burger, rand, mods) {
     rand = rand || Math.random;
+    mods = mods || staffMods([]);
     var m = SC.metrics(burger);
     var rating = burger.evaluation ? burger.evaluation.rating : 1;
-    var pc = priceCoef(m);
-    var rc = ratingCoef(rating);
+    var basePc = priceCoef(m);
+    var pc = mods.priceCoef ? PRICE_COEF_UP[String(basePc)] : basePc;              // 2. 価格係数
+    var baseRc = ratingCoef(rating);
+    var rc = baseRc + (mods.ratingCoef ? mods.ratingCoef.value : 0);                // 3. 評価係数
+    var affChanged = 0, qtyBonus = 0;
     var segs = SEGMENTS.map(function (seg) {
-      var aff = affinity(seg, m);
+      var raw = AFFINITY_START + seg.score(m);
+      var baseAff = Math.max(AFFINITY_MIN, Math.min(AFFINITY_MAX, raw));
+      var aff = Math.max(AFFINITY_MIN, Math.min(AFFINITY_MAX,                       // 1. 相性
+        raw + (mods.affinity ? mods.affinity.value : 0)));
+      if (aff !== baseAff) affChanged += 1;
       var r = RANDOM_MIN + rand() * (RANDOM_MAX - RANDOM_MIN);
-      var qty = Math.max(0, Math.round(BASE_SALES * aff / 100 * pc * rc * r));
+      var x = BASE_SALES * aff / 100 * pc * rc * r;
+      var qty = Math.max(0, Math.round(x * (mods.qty ? mods.qty.value : 1)));       // 4. 販売数
+      if (mods.qty) qtyBonus += qty - Math.max(0, Math.round(x));
       return { id: seg.id, label: seg.label, affinity: aff, qty: qty, sales: qty * burger.price };
     });
     var qty = 0, sales = 0;
@@ -142,26 +168,60 @@
       rating: rating,
       concept: m.conceptName,
       priceCoef: pc,
+      basePriceCoef: basePc,
       ratingCoef: Math.round(rc * 100) / 100,
       segments: segs,
       qty: qty,
       sales: sales,
-      cost: qty * burger.totalCost
+      cost: qty * burger.totalCost,
+      affChanged: affChanged,
+      qtyBonus: qtyBonus
     };
   }
 
+  function yenText(n) { return n.toLocaleString("ja-JP") + "円"; }
+
   // 看板メニューのバーガー一覧で1週間営業した結果（資金の変化はここでは行わない）
-  function runWeek(burgers, rand) {
-    var rows = burgers.map(function (b) { return sellBurger(b, rand); });
-    var qty = 0, sales = 0, cost = 0;
-    rows.forEach(function (r) { qty += r.qty; sales += r.sales; cost += r.cost; });
+  // staffIds は雇用中のスタッフID一覧。
+  // 5.原価合計 → 6.固定費 → 7.人件費 の順に反映し、利益 ＝ 売上 − 原価合計 − 固定費（割引後） − 給料合計
+  function runWeek(burgers, rand, staffIds) {
+    var D = window.BurgerData;
+    staffIds = staffIds || [];
+    var mods = staffMods(staffIds);
+    var rows = burgers.map(function (b) { return sellBurger(b, rand, mods); });
+    var qty = 0, sales = 0, rawCost = 0;
+    rows.forEach(function (r) { qty += r.qty; sales += r.sales; rawCost += r.cost; });
+
+    var cost = mods.cost ? Math.floor(rawCost * mods.cost.value) : rawCost;          // 5. 原価合計（1円単位で切り捨て）
+    var fixedCost = FIXED_COST - (mods.fixed ? mods.fixed.value : 0);                // 6. 固定費
+    var wages = staffIds.map(function (id) { return D.getStaff(id); }).filter(Boolean)
+      .map(function (st) { return { id: st.id, name: st.name, role: st.role, wage: st.wage }; });
+    var wageTotal = 0;
+    wages.forEach(function (w) { wageTotal += w.wage; });                            // 7. 人件費
+
+    // どの能力が効いたか（数字が変わったものだけ）
+    var effects = [];
+    function eff(mod, text) { effects.push({ id: mod.staff.id, text: mod.staff.role + "（" + mod.staff.name + "）の効果で" + text }); }
+    var affN = 0, pcN = 0, qtyB = 0;
+    rows.forEach(function (r) { affN += r.affChanged; if (r.priceCoef !== r.basePriceCoef) pcN += 1; qtyB += r.qtyBonus; });
+    if (mods.affinity && affN > 0) eff(mods.affinity, "客層の相性アップ（+" + mods.affinity.value + "）");
+    if (mods.priceCoef && pcN > 0) eff(mods.priceCoef, "価格係数アップ（" + pcN + "品）");
+    if (mods.ratingCoef) eff(mods.ratingCoef, "評価係数アップ（+" + mods.ratingCoef.value + "）");
+    if (mods.qty && qtyB > 0) eff(mods.qty, "販売数アップ（+" + qtyB + "個）");
+    if (mods.cost && cost !== rawCost) eff(mods.cost, "原価合計ダウン（−" + yenText(rawCost - cost) + "）");
+    if (mods.fixed) eff(mods.fixed, "固定費ダウン（−" + yenText(mods.fixed.value) + "）");
+
     return {
       rows: rows,
       qty: qty,
       sales: sales,
+      rawCost: rawCost,
       cost: cost,
-      fixedCost: FIXED_COST,
-      profit: sales - cost - FIXED_COST
+      fixedCost: fixedCost,
+      wages: wages,
+      wageTotal: wageTotal,
+      effects: effects,
+      profit: sales - cost - fixedCost - wageTotal
     };
   }
 
@@ -170,6 +230,7 @@
     SEGMENTS: SEGMENTS.map(function (s) { return { id: s.id, label: s.label }; }),
     priceCoef: priceCoef,
     ratingCoef: ratingCoef,
+    staffMods: staffMods,
     sellBurger: sellBurger,
     runWeek: runWeek
   };

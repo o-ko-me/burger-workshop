@@ -38,9 +38,27 @@
   row(sum, "合計販売数", r.qty + "個");
   row(sum, "合計売上", yen(r.sales));
   row(sum, "合計原価", "−" + yen(r.cost));
-  row(sum, "店の固定費", "−" + yen(r.fixedCost));
+  row(sum, "店の固定費" + (r.baseFixedCost && r.fixedCost !== r.baseFixedCost ? "（割引後）" : ""), "−" + yen(r.fixedCost));
+  // 人件費（誰にいくらか）
+  var wages = r.wages || [];
+  row(sum, "人件費（給料合計）", "−" + yen(r.wageTotal || 0));
+  wages.forEach(function (w) {
+    row(sum, w.role + "　" + w.name, "−" + yen(w.wage), "wage-sub");
+  });
   var p = row(sum, "利益", signedYen(r.profit), "is-total");
   p.classList.toggle("is-minus", r.profit < 0);
+
+  // どのスタッフの能力が効いたか（数字が変わったものだけ）
+  if (r.effects && r.effects.length) {
+    var ul = document.createElement("ul");
+    ul.className = "effect-list";
+    r.effects.forEach(function (e) {
+      var li = document.createElement("li");
+      li.textContent = e.text;
+      ul.appendChild(li);
+    });
+    sum.parentNode.insertBefore(ul, $("compare"));
+  }
 
   // 前週との比較（前週の記録がある時だけ）
   if (r.prev) {

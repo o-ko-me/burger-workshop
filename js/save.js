@@ -1,15 +1,17 @@
 // セーブデータの読み書き（localStorage）とゲームの状態を変える操作
-// - 現在のキー：burgerWorkshopSaveV4
-// - V4 が無く V3（burgerWorkshopSaveV3）がある場合は、V3 の内容をそのまま引き継ぐ（段数上限は5）。
+// - 現在のキー：burgerWorkshopSaveV5
+// - V5 が無く V4（burgerWorkshopSaveV4）がある場合は、V4 の内容をそのまま引き継ぐ（雇用中のスタッフは空）。
+// - V5・V4 が無く V3（burgerWorkshopSaveV3）がある場合は、V3 の内容をそのまま引き継ぐ（段数上限は5）。
 // - V4・V3 が無く V2（burgerWorkshopSaveV2）がある場合は、V2 の内容を引き継ぐ（指示文03の移行）。
 // - それも無く V1（burgerWorkshopSaveV1）がある場合は、V1 のバーガーを引き継ぐ（指示文02の移行）。
-// - 古いキー（V1・V2・V3）のデータは消さずに残す（バックアップ）。
+// - 古いキー（V1〜V4）のデータは消さずに残す（バックアップ）。
 // - データがない・壊れている・localStorage が使えない場合は初期状態で開始する。
 // 読み込み順：data.js → scoring.js → sales.js → requests.js → save.js
 (function () {
   "use strict";
 
-  var SAVE_KEY = "burgerWorkshopSaveV4";
+  var SAVE_KEY = "burgerWorkshopSaveV5";
+  var OLD_SAVE_KEY_V4 = "burgerWorkshopSaveV4";
   var OLD_SAVE_KEY_V3 = "burgerWorkshopSaveV3";
   var OLD_SAVE_KEY_V2 = "burgerWorkshopSaveV2";
   var OLD_SAVE_KEY_V1 = "burgerWorkshopSaveV1";
@@ -34,6 +36,7 @@
       records: [],           // 週ごとの営業記録
       lastResult: null,      // 直近の営業結果の詳細（結果画面の表に使う）
       maxLayers: D.LAYERS_INITIAL, // 段数上限（厨房拡張で増える。初期5）
+      staff: [],             // 雇用中のスタッフID（最大3件）
       nextBurgerNo: 1        // 次に振るバーガーIDの番号
     };
   }
@@ -80,7 +83,7 @@
     if (!Array.isArray(list)) return [];
     return list.filter(function (a) {
       return a && typeof a.id === "string" && typeof a.text === "string" && isInt(a.reward);
-    }).map(function (a) { return { id: a.id, text: a.text, reward: a.reward }; });
+    }).map(function (a) { return { id: a.id, text: a.text, reward: a.reward, baseReward: isInt(a.baseReward) ? a.baseReward : a.reward }; });
   }
 
   // バーガー1件の形が正しいか確認し、正しければ整えた形で返す（不正なら null）
@@ -128,7 +131,8 @@
     for (var i = 0; i < keys.length; i++) if (!isInt(r[keys[i]])) return null;
     return {
       week: r.week, qty: r.qty, sales: r.sales, cost: r.cost,
-      fixedCost: r.fixedCost, profit: r.profit, moneyAfter: r.moneyAfter
+      fixedCost: r.fixedCost, profit: r.profit, moneyAfter: r.moneyAfter,
+      wageTotal: isInt(r.wageTotal) ? r.wageTotal : 0 // 人件費（指示文05で追加。古い記録は0）
     };
   }
 
@@ -211,6 +215,17 @@
     return state;
   }
 
+  // V5：V4 の内容＋雇用中のスタッフ
+  function fromV5(data) {
+    var state = fromV4(data);
+    if (isStrArray(data.staff)) {
+      data.staff.forEach(function (id) {
+        if (D.getStaff(id) && state.staff.indexOf(id) < 0 && state.staff.length < D.MAX_STAFF) state.staff.push(id);
+      });
+    }
+    return state;
+  }
+
   // V2 → V3 の移行。累計販売数・累計売上は0、初めて売った週は「まだ売っていない」、
   // 看板メニューは空、お題は R1・R2・R3（発行した週は今の週）、営業記録は空、解放済み食材は初期28種
   function fromV2(data) {
@@ -250,21 +265,25 @@
   }
 
   function load() {
-    var v4 = readRaw(SAVE_KEY);
-    if (v4 === undefined) return initialState();
-    if (v4) return fromV4(v4);
-    if (v4 === false) return initialState(); // V4 が壊れている
+    var v5 = readRaw(SAVE_KEY);
+    if (v5 === undefined) return initialState();
+    if (v5) return fromV5(v5);
+    if (v5 === false) return initialState(); // V5 が壊れている
 
-    // V4 が無い → V3、それも無ければ V2、V1 の順に引き継ぐ（古いデータは消さない）
+    // V5 が無い → V4、V3、V2、V1 の順に引き継ぐ（古いデータは消さない）
     var migrated = null;
-    var v3 = readRaw(OLD_SAVE_KEY_V3);
-    if (v3) migrated = fromV3(v3); // 段数上限は初期値の5
-    else if (v3 === null) {
-      var v2 = readRaw(OLD_SAVE_KEY_V2);
-      if (v2) migrated = fromV2(v2);
-      else if (v2 === null) {
-        var v1 = readRaw(OLD_SAVE_KEY_V1);
-        if (v1) migrated = fromV1(v1);
+    var v4 = readRaw(OLD_SAVE_KEY_V4);
+    if (v4) migrated = fromV4(v4); // 雇用中のスタッフは空
+    else if (v4 === null) {
+      var v3 = readRaw(OLD_SAVE_KEY_V3);
+      if (v3) migrated = fromV3(v3); // 段数上限は初期値の5
+      else if (v3 === null) {
+        var v2 = readRaw(OLD_SAVE_KEY_V2);
+        if (v2) migrated = fromV2(v2);
+        else if (v2 === null) {
+          var v1 = readRaw(OLD_SAVE_KEY_V1);
+          if (v1) migrated = fromV1(v1);
+        }
       }
     }
     if (!migrated) return initialState();
@@ -276,7 +295,7 @@
   function save(state) {
     try {
       window.localStorage.setItem(SAVE_KEY, JSON.stringify({
-        version: 4,
+        version: 5,
         money: state.money,
         week: state.week,
         burgers: state.burgers,
@@ -287,6 +306,7 @@
         records: state.records,
         lastResult: state.lastResult,
         maxLayers: state.maxLayers,
+        staff: state.staff,
         nextBurgerNo: state.nextBurgerNo
       }));
       return true;
@@ -335,7 +355,7 @@
     };
     burger.discoveredCombos = result.newComboIds.slice();
 
-    var req = RQ.checkBurger(burger, state.requests, state.week);
+    var req = RQ.checkBurger(burger, state.requests, state.week, null, state.staff);
     burger.achievedRequests = req.achieved;
 
     var ok = sanitizeBurger(burger);
@@ -372,7 +392,7 @@
     var burgers = state.menu.map(function (id) { return findBurger(state, id); }).filter(Boolean);
     var week = state.week;
     var moneyBefore = state.money;
-    var res = SL.runWeek(burgers, rand);
+    var res = SL.runWeek(burgers, rand, state.staff); // 給料は営業した時点で雇用中の人の1週分
 
     res.rows.forEach(function (row) {
       var b = findBurger(state, row.burgerId);
@@ -389,7 +409,7 @@
     var prev = state.records.length ? state.records[state.records.length - 1] : null;
     state.records.push({
       week: week, qty: res.qty, sales: res.sales, cost: res.cost,
-      fixedCost: res.fixedCost, profit: res.profit, moneyAfter: state.money
+      fixedCost: res.fixedCost, profit: res.profit, moneyAfter: state.money, wageTotal: res.wageTotal
     });
 
     // 期限切れのお題を入れ替える（発行した週は進んだ後の週）
@@ -401,8 +421,13 @@
       rows: res.rows,
       qty: res.qty,
       sales: res.sales,
+      rawCost: res.rawCost,
       cost: res.cost,
       fixedCost: res.fixedCost,
+      baseFixedCost: SL.FIXED_COST,
+      wages: res.wages,
+      wageTotal: res.wageTotal,
+      effects: res.effects,
       profit: res.profit,
       moneyBefore: moneyBefore,
       moneyAfter: state.money,
@@ -417,10 +442,11 @@
     var state = load();
     var ing = D.getAnyById(id);
     if (!ing || !ing.unlockCost) return { ok: false, reason: "解放できない食材です" };
+    var price = D.unlockPrice(ing.unlockCost, state.staff); // 伊藤ユキ雇用中は割引
     if (state.unlocked.indexOf(id) >= 0) return { ok: false, reason: "解放済みです" };
     if (isDebt(state)) return { ok: false, reason: "借金中は解放できません" };
-    if (state.money < ing.unlockCost) return { ok: false, reason: "資金が足りない" };
-    state.money -= ing.unlockCost;
+    if (state.money < price) return { ok: false, reason: "資金が足りない" };
+    state.money -= price;
     state.unlocked.push(id);
     return save(state) ? { ok: true } : { ok: false, reason: "保存できませんでした" };
   }
@@ -431,20 +457,44 @@
     var up = D.nextKitchenUpgrade(state.maxLayers);
     if (!up) return { ok: false, reason: "これ以上は拡張できません" };
     if (isDebt(state)) return { ok: false, reason: "借金中は拡張できません" };
-    if (state.money < up.cost) return { ok: false, reason: "資金が足りない" };
-    state.money -= up.cost;
+    var price = D.unlockPrice(up.cost, state.staff); // 伊藤ユキ雇用中は割引
+    if (state.money < price) return { ok: false, reason: "資金が足りない" };
+    state.money -= price;
     state.maxLayers = up.to;
     return save(state) ? { ok: true, maxLayers: up.to } : { ok: false, reason: "保存できませんでした" };
   }
 
-  // 最初からやり直す。V4 を初期状態で上書きする（V1〜V3 のバックアップは残す。
-  // V4 を消すだけだと、次に開いた時に古いキーから引き継がれてしまうため）
+  // スタッフを雇う。戻り値：{ ok: true } または { ok: false, reason }
+  function hireStaff(id) {
+    var state = load();
+    var st = D.getStaff(id);
+    if (!st) return { ok: false, reason: "いないスタッフです" };
+    if (state.staff.indexOf(id) >= 0) return { ok: false, reason: "雇用中です" };
+    if (isDebt(state)) return { ok: false, reason: "借金中は雇えません" };
+    if (state.staff.length >= D.MAX_STAFF) return { ok: false, reason: "既に" + D.MAX_STAFF + "人雇用中です" };
+    if (state.money < st.hireCost) return { ok: false, reason: "資金が足りない" };
+    state.money -= st.hireCost;
+    state.staff.push(id);
+    return save(state) ? { ok: true } : { ok: false, reason: "保存できませんでした" };
+  }
+
+  // スタッフを解雇する（雇用費は戻らない。次の営業から給料はかからない）
+  function fireStaff(id) {
+    var state = load();
+    if (state.staff.indexOf(id) < 0) return { ok: false, reason: "雇用していません" };
+    state.staff = state.staff.filter(function (x) { return x !== id; });
+    return save(state) ? { ok: true } : { ok: false, reason: "保存できませんでした" };
+  }
+
+  // 最初からやり直す。V5 を初期状態で上書きする（V1〜V4 のバックアップは残す。
+  // V5 を消すだけだと、次に開いた時に古いキーから引き継がれてしまうため）
   function reset() {
     return save(initialState());
   }
 
   window.BurgerSave = {
     SAVE_KEY: SAVE_KEY,
+    OLD_SAVE_KEY_V4: OLD_SAVE_KEY_V4,
     OLD_SAVE_KEY_V3: OLD_SAVE_KEY_V3,
     OLD_SAVE_KEY_V2: OLD_SAVE_KEY_V2,
     OLD_SAVE_KEY_V1: OLD_SAVE_KEY_V1,
@@ -461,6 +511,8 @@
     runWeek: runWeek,
     unlock: unlock,
     buyKitchen: buyKitchen,
+    hireStaff: hireStaff,
+    fireStaff: fireStaff,
     reset: reset
   };
 })();

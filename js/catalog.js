@@ -22,6 +22,26 @@
     var state = S.load();
     var debt = S.isDebt(state);
     var isUnlocked = function (id) { return state.unlocked.indexOf(id) >= 0; };
+    // 伊藤ユキ（食材ハンター）雇用中は解放・厨房拡張の価格が割引
+    var hunter = D.staffWith(state.staff, "unlockRate");
+    var price = function (base) { return D.unlockPrice(base, state.staff); };
+    function priceButton(btn, base, verb) {
+      btn.textContent = yen(price(base)) + "で" + verb;
+    }
+    function oldPrice(parent, base) {
+      if (!hunter) return;
+      var o = document.createElement("span");
+      o.className = "price-old";
+      o.textContent = "通常 " + yen(base);
+      parent.appendChild(o);
+    }
+    function discountNote(parent) {
+      if (!hunter) return;
+      var n = document.createElement("p");
+      n.className = "discount-note";
+      n.textContent = hunter.role + "（" + hunter.name + "）の効果で25%引き（100円単位で切り捨て）";
+      parent.appendChild(n);
+    }
 
     $("money").textContent = yen(state.money);
     $("money").classList.toggle("is-debt", debt);
@@ -34,6 +54,7 @@
     now.className = "kitchen-now";
     now.textContent = "いまの段数上限：最大" + state.maxLayers + "段";
     kb.appendChild(now);
+    discountNote(kb);
     var up = D.nextKitchenUpgrade(state.maxLayers);
     if (!up) {
       var maxed = document.createElement("span");
@@ -54,10 +75,11 @@
       var kbtn = document.createElement("button");
       kbtn.type = "button";
       kbtn.className = "btn btn-primary";
-      kbtn.textContent = yen(up.cost) + "で拡張";
-      var kshort = state.money < up.cost;
+      priceButton(kbtn, up.cost, "拡張");
+      var kshort = state.money < price(up.cost);
       kbtn.disabled = debt || kshort;
       kact.appendChild(kbtn);
+      oldPrice(kact, up.cost);
       if (debt || kshort) {
         var kwhy = document.createElement("span");
         kwhy.className = "unlock-why";
@@ -65,7 +87,7 @@
         kact.appendChild(kwhy);
       }
       kbtn.addEventListener("click", function () {
-        if (!window.confirm("厨房を " + up.to + "段まで拡張しますか？（" + yen(up.cost) + "）")) return;
+        if (!window.confirm("厨房を " + up.to + "段まで拡張しますか？（" + yen(price(up.cost)) + "）")) return;
         var res = S.buyKitchen();
         if (!res.ok) window.alert(res.reason);
         render();
@@ -78,6 +100,9 @@
     // 解放できる食材
     var ul = $("unlockList");
     ul.textContent = "";
+    var unote = document.getElementById("unlockDiscount");
+    unote.textContent = "";
+    discountNote(unote);
     D.getUnlockable().forEach(function (ing) {
       var li = document.createElement("li");
       li.className = "unlock";
@@ -106,10 +131,11 @@
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "btn btn-primary";
-        btn.textContent = yen(ing.unlockCost) + "で解放";
-        var short = state.money < ing.unlockCost;
+        priceButton(btn, ing.unlockCost, "解放");
+        var short = state.money < price(ing.unlockCost);
         btn.disabled = debt || short;
         act.appendChild(btn);
+        oldPrice(act, ing.unlockCost);
         if (debt || short) {
           var why = document.createElement("span");
           why.className = "unlock-why";
@@ -117,7 +143,7 @@
           act.appendChild(why);
         }
         btn.addEventListener("click", function () {
-          if (!window.confirm(ing.name + "を " + yen(ing.unlockCost) + " で解放しますか？")) return;
+          if (!window.confirm(ing.name + "を " + yen(price(ing.unlockCost)) + " で解放しますか？")) return;
           var res = S.unlock(ing.id);
           if (!res.ok) window.alert(res.reason);
           render();

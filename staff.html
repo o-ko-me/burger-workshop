@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>スタッフ | バーガー発明工房</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app staff-page">
+    <header class="create-header">
+      <a class="back-link" href="index.html">← ホーム</a>
+      <h1 class="create-title">スタッフ</h1>
+    </header>
+
+    <div class="cost-bar staff-bar" role="status" aria-live="polite">
+      <div class="cost-item">
+        <span class="cost-label">雇用中</span>
+        <span class="cost-value" id="count">0/3人</span>
+      </div>
+      <div class="cost-item">
+        <span class="cost-label">給料の合計（週）</span>
+        <span class="cost-value" id="wageTotal">0円</span>
+      </div>
+    </div>
+    <p class="staff-money">資金 <span id="money">-</span><span class="debt-badge" id="debtBadge" hidden>借金中</span></p>
+    <p class="panel-note staff-note">雇うと雇用費がかかり、能力はずっと効きます。給料は毎週の営業で、その時に雇っている人の分が引かれます。解雇しても雇用費は戻りません。</p>
+
+    <ul class="staff-list" id="list"></ul>
+
+    <a class="btn btn-sub btn-big" href="index.html">ホームへ戻る</a>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/sales.js"></script>
+  <script src="js/requests.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/view.js"></script>
+  <script src="js/staff.js"></script>
+</body>
+</html>

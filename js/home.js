@@ -18,6 +18,10 @@
   $("money").classList.toggle("is-debt", S.isDebt(state));
   $("debtBadge").hidden = !S.isDebt(state);
   $("week").textContent = state.week + "週目";
+  var wageTotal = 0;
+  state.staff.forEach(function (id) { var st = window.BurgerData.getStaff(id); if (st) wageTotal += st.wage; });
+  $("staffCount").textContent = "雇用中 " + state.staff.length + "/" + window.BurgerData.MAX_STAFF + "人" +
+    (state.staff.length ? "（給料 " + yen(wageTotal) + "/週）" : "");
   $("maxLayers").textContent = "最大" + state.maxLayers + "段";
   $("burgerCount").textContent = state.burgers.length + "個";
   $("ratedCount").textContent = state.burgers.filter(function (b) { return !!b.evaluation; }).length + "個";
@@ -56,13 +60,17 @@
     text.textContent = def.text;
     var meta = document.createElement("span");
     meta.className = "req-meta";
-    meta.textContent = "報酬 " + yen(def.reward) + "／期限 " + RQ.deadline(r) + "週目まで";
+    var reward = RQ.rewardOf(def, state.staff); // 交渉人（山本リン）雇用中は1.5倍
+    meta.textContent = "報酬 " + yen(reward) + (reward !== def.reward ? "（交渉人の効果で1.5倍）" : "") +
+      "／期限 " + RQ.deadline(r) + "週目まで";
     li.appendChild(text);
     li.appendChild(meta);
     reqEl.appendChild(li);
   });
 
   // 1週間営業する
+  var thrifty = window.BurgerData.staffWith(state.staff, "fixedCostCut");
+  var fixedCost = window.BurgerSales.FIXED_COST - (thrifty ? thrifty.effect.fixedCostCut : 0);
   var runBtn = $("runBtn");
   var runNote = $("runNote");
   if (gameOver) {
@@ -72,7 +80,8 @@
     runBtn.disabled = true;
     runNote.textContent = "まず看板メニューを登録してね";
   } else {
-    runNote.textContent = "看板メニューの " + state.menu.length + " 品を1週間売ります（固定費 " + yen(window.BurgerSales.FIXED_COST) + "）";
+    runNote.textContent = "看板メニューの " + state.menu.length + " 品を1週間売ります（固定費 " + yen(fixedCost) +
+      (state.staff.length ? "・人件費 " + yen(wageTotal) : "") + "）";
   }
   runBtn.addEventListener("click", function () {
     runBtn.disabled = true;
@@ -88,7 +97,7 @@
   // ゲームオーバー：やり直す以外は押せない
   if (gameOver) {
     $("gameOver").hidden = false;
-    ["navCreate", "navMenu", "navCollection", "navCatalog"].forEach(function (id) {
+    ["navCreate", "navMenu", "navCollection", "navStaff", "navCatalog"].forEach(function (id) {
       var a = $(id);
       a.classList.add("is-disabled");
       a.setAttribute("aria-disabled", "true");

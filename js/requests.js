@@ -96,9 +96,15 @@
     return { requests: out, changes: changes };
   }
 
-  // 評価が終わった直後のバーガー1つで達成判定する。
+  // お題の報酬（山本リン雇用中は1.5倍。1円未満は切り捨て）
+  function rewardOf(def, staffIds) {
+    var st = window.BurgerData.staffWith(staffIds, "rewardRate");
+    return st ? Math.floor(def.reward * st.effect.rewardRate) : def.reward;
+  }
+
+  // 評価が終わった直後のバーガー1つで達成判定する。staffIds は雇用中のスタッフID一覧
   // 戻り値：{ requests（入れ替え後）, achieved: [{ id, text, reward, newId }], reward（合計） }
-  function checkBurger(burger, requests, week, rand) {
+  function checkBurger(burger, requests, week, rand, staffIds) {
     var m = SC.metrics(burger);
     var hit = [];
     requests.forEach(function (r, i) {
@@ -108,7 +114,7 @@
     var rep = replace(requests, hit, week, rand);
     var achieved = rep.changes.map(function (c) {
       var def = get(c.oldId);
-      return { id: def.id, text: def.text, reward: def.reward, newId: c.newId };
+      return { id: def.id, text: def.text, reward: rewardOf(def, staffIds), baseReward: def.reward, newId: c.newId };
     });
     var reward = 0;
     achieved.forEach(function (a) { reward += a.reward; });
@@ -146,6 +152,7 @@
     get: get,
     initial: initial,
     deadline: deadline,
+    rewardOf: rewardOf,
     isExpired: isExpired,
     checkBurger: checkBurger,
     replaceExpired: replaceExpired,

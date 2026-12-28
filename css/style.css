@@ -841,3 +841,34 @@ a.btn-big { box-sizing: border-box; }
 /* ========== 指示文04：厨房拡張 ========== */
 .kitchen-now { margin: 0 0 8px; font-weight: bold; }
 .kitchen .mb-on { display: block; }
+
+/* ========== 指示文05：スタッフ ========== */
+.staff-bar { margin: 12px 0 0; border-radius: 12px; flex-direction: column; gap: 2px; }
+.staff-money { margin: 8px 0 0; font-weight: bold; }
+.staff-note { margin: 4px 0 0; }
+.staff-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.staff {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.staff.is-hired { border-color: var(--accent); background: #fff7ec; }
+.staff-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.staff-role { font-size: 0.75rem; background: var(--ink); color: #fff; border-radius: 999px; padding: 1px 8px; }
+.staff-name { font-weight: bold; font-size: 1.05rem; }
+.staff-on { margin-left: auto; font-size: 0.8rem; font-weight: bold; color: #2f7d32; }
+.staff-quote { font-size: 0.85rem; color: var(--ink-sub); }
+.staff-ability { font-size: 0.9rem; font-weight: bold; }
+.staff-cost { font-size: 0.8rem; color: var(--accent-dark); font-weight: bold; }
+.staff-act { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.staff-act .btn { padding: 8px 14px; font-size: 0.9rem; }
+.price-old { text-decoration: line-through; color: var(--ink-sub); font-size: 0.72rem; }
+.discount-note { margin: 0 0 8px; font-size: 0.8rem; font-weight: bold; color: #2f7d32; }
+.effect-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.effect-list li { font-size: 0.82rem; font-weight: bold; color: #2f7d32; background: #eef7ea; border-radius: 8px; padding: 4px 8px; }
+.wage-sub dt { padding-left: 1em; font-size: 0.8rem; }
+.wage-sub dd { font-size: 0.9rem !important; }
