@@ -59,6 +59,10 @@
       if (b) {
         body.appendChild(nameEl(b));
         body.appendChild(info(b));
+        var ssm = document.createElement("span");
+        ssm.className = "mb-summary";
+        ssm.textContent = V.summary(b);
+        body.appendChild(ssm);
         li.appendChild(body);
         (function (id) {
           li.appendChild(button("はずす", "btn-sub slot-btn", function () {
@@ -84,6 +88,10 @@
       li.className = "mb";
       li.appendChild(nameEl(b));
       li.appendChild(info(b));
+      var sm = document.createElement("span");
+      sm.className = "mb-summary";
+      sm.textContent = V.summary(b); // 具材の概要（料理名）
+      li.appendChild(sm);
       var actions = document.createElement("div");
       actions.className = "mb-actions";
       var at = menu.indexOf(b.id);

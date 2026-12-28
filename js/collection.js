@@ -25,16 +25,8 @@
     sales: function (a, b) { return b.salesTotal - a.salesTotal || order[b.id] - order[a.id]; }
   };
 
-  // 具材の概要（バンズ＋具材＋調理法）
-  function summary(b) {
-    function part(id, method) {
-      var ing = D.getById(id);
-      return ing ? ing.name + V.methodSuffix(method) : "？";
-    }
-    var parts = [part(b.bunId, b.bunMethod)].concat(b.layers.map(function (l) { return part(l.id, l.method); }));
-    var side = b.sideId ? D.getSideById(b.sideId) : null;
-    return parts.join("＋") + (side ? "（サイド：" + side.name + "）" : "");
-  }
+  // 具材の概要（バンズ＋各段の料理名）
+  var summary = V.summary;
   function firstSales(b) {
     return b.firstSoldWeek === null ? "まだ売っていない" : b.firstSoldWeek + "週目：" + yen(b.firstWeekSales);
   }

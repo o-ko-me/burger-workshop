@@ -1,5 +1,5 @@
-// 評価の計算（指示文02 §5〜§7）
-// 重み・計算式・黄金コンビ・コンセプト判定はすべてこのファイルにまとめてある。
+// 評価の計算（指示文02 §5〜§7。指示文06で調理法・コンセプトを更新）
+// 重み・計算式・コンセプト判定はすべてこのファイルにまとめてある（黄金コンビの表は js/data.js）。
 // 数値を変える時はこのファイルだけを直すこと。
 (function () {
   "use strict";
@@ -11,7 +11,9 @@
     raw:    {},
     grill:  { rich: +1, kcal: +20 },
     fry:    { fat: +2, volume: +1, kcal: +80, fresh: -1 },
-    simmer: { fat: -1 } // 味のまとまりへの +1 は HARMONY.simmerBonus で扱う
+    simmer: { fat: -1 }, // 味のまとまりへの +1 は HARMONY.simmerBonus で扱う
+    boil:   { fat: -1, fresh: +1, kcal: -10 },   // 茹でる（指示文06）
+    stirfry: { rich: +1, fat: +1, kcal: +40 }    // 炒める（指示文06）
   };
   var STAT_KEYS = ["rich", "fat", "fresh", "spicy", "sweet", "sour", "volume"];
 
@@ -96,32 +98,16 @@
   var COMBO_DISCOVERY_MONEY = 1000; // 初めて発見した時のボーナス資金
   var MAX_TOTAL = 100;
 
-  var COMBOS = [
-    { id: "combo01", name: "王道チーズ",     a: { id: "main_beef", method: "grill" },  b: { id: "top_cheese" } },
-    { id: "combo02", name: "海老わさび",     a: { id: "main_shrimp" },                 b: { id: "sauce_wasabi" } },
-    { id: "combo03", name: "白身タルタル風", a: { id: "main_fish", method: "fry" },    b: { id: "sauce_mayo" } },
-    { id: "combo04", name: "カツてり",       a: { id: "main_katsu" },                  b: { id: "sauce_teriyaki" } },
-    { id: "combo05", name: "照り焼きチキン", a: { id: "main_chicken", method: "grill" }, b: { id: "sauce_teriyaki" } },
-    { id: "combo06", name: "焼きそばパン風", a: { id: "top_yakisoba" },                b: { id: "sauce_mayo" } },
-    { id: "combo07", name: "和風厚揚げ",     a: { id: "main_atsuage" },                b: { id: "sauce_teriyaki" } },
-    { id: "combo08", name: "海老アボカド",   a: { id: "main_shrimp" },                 b: { id: "top_avocado" } },
-    { id: "combo09", name: "ベーコンチーズ", a: { id: "top_bacon" },                   b: { id: "top_cheese" } },
-    { id: "combo10", name: "ハワイアン風",   a: { id: "main_beef" },                   b: { id: "top_pineapple" } },
-    // ---- 指示文04で追加 ----
-    { id: "combo11", name: "本格フィッシュタルタル", a: { id: "main_fish", method: "fry" }, b: { id: "sauce_tartar" } },
-    { id: "combo12", name: "チキン南蛮風",   a: { id: "main_karaage" },                b: { id: "sauce_tartar" } },
-    { id: "combo13", name: "チャーシューわさび", a: { id: "main_chashu" },             b: { id: "sauce_wasabi" } },
-    { id: "combo14", name: "納豆キムチ",     a: { id: "top_natto" },                   b: { id: "top_kimchi" } },
-    { id: "combo15", name: "サーモンアボカド", a: { id: "main_salmon" },               b: { id: "top_avocado" } }
-  ];
+  // 黄金コンビの表は js/data.js（指示文06で15組に差し替え）
+  var COMBOS = D.COMBOS;
 
   // 尖りの判定に使う食材の区分
-  // 肉・魚：肉系または魚系タグの食材（指示文02の「牛・鶏・豚・魚・えび・ベーコン」と同じ。
-  // 指示文04の唐揚げ・メンチカツ・チャーシュー・サーモン・ツナもここに入る）
+  // 肉・魚：肉系または魚系タグの食材
   var MEAT_FISH_TAGS = ["肉系", "魚系"];
-  // マヨネーズ系ソース（ヘルシー系の一致度1.0は「マヨネーズ系ソースなし」が条件）。
-  // タルタルソースもマヨネーズ系として扱う（指示文04の確認で決定）
-  var MAYO_SAUCE_IDS = ["sauce_mayo", "sauce_wasabi", "sauce_tartar"];
+  // ベジタリアン向けの「厚揚げまたは野菜が中心」の厚揚げ：豆腐（調理法は問わない。指示文06の確認で決定）
+  var VEG_MAIN_IDS = ["top_tofu"];
+  // マヨネーズ系ソース（ヘルシー系の一致度1.0は「マヨネーズ系ソースなし」が条件）：マヨネーズとタルタルソース
+  var MAYO_SAUCE_IDS = ["sauce_mayo", "sauce_tartar"];
   // 激辛特化の「チリソース入り」はチリソースだけ。スイートチリソースは含めない（指示文04の確認で決定）
   var CHILI_ID = "sauce_chili";
 
@@ -197,17 +183,18 @@
   }
 
   // 名前の自動提案：黄金コンビがあればそのコンビ名＋バーガー（複数なら番号が小さい方）、
-  // それ以外は原価が一番高い具材（バンズ以外。同額なら先に積んだ方）＋バーガー
+  // それ以外は原価が一番高い具材の料理名（バンズ以外。同額なら先に積んだ方）＋バーガー
   function suggestName(layers) {
     layers = layers || [];
     var combos = findCombos(layers);
     if (combos.length) return combos[0].name + "バーガー";
+    // 料理名を使う（例：牛ミンチを焼いたら「牛パティバーガー」。指示文06の確認で決定）
     var best = null;
     layers.forEach(function (l) {
       var ing = D.getById(l.id);
-      if (ing && (!best || ing.cost > best.cost)) best = ing;
+      if (ing && (!best || ing.cost > best.ing.cost)) best = { ing: ing, method: l.method };
     });
-    return best ? best.name + "バーガー" : "";
+    return best ? D.dishName(best.ing, best.method) + "バーガー" : "";
   }
 
   // ===== 各項目 =====
@@ -261,7 +248,7 @@
   }
 
   // 尖り：一致度が高いものを1つ。同点なら CONCEPTS の並び順（優先順位）で決める
-  // 優先順位（一致度が同じ時）：和風特化 ＞ 激辛特化 ＞ ガッツリ系 ＞ 甘党向け ＞ ヘルシー系 ＞ ベジタリアン向け
+  // 優先順位（一致度が同じ時）：和風特化 ＞ 激辛特化 ＞ ガッツリ系 ＞ 魚介特化 ＞ ヘルシー系 ＞ ベジタリアン向け
   // ベジタリアン向けは「肉・魚を使わない」という消去法の判定なので最後
   var CONCEPTS = [
     {
@@ -288,10 +275,10 @@
       }
     },
     {
-      id: "sweet", name: "甘党向け",
+      id: "seafood", name: "魚介特化",
       match: function (c) {
-        if (c.sweetItems * 2 > c.itemCount) return 1;
-        if (c.sweetItems * 2 >= c.itemCount) return 0.6;
+        if (c.fishItems * 2 > c.itemCount) return 1;
+        if (c.fishItems * 2 >= c.itemCount) return 0.6;
         return 0;
       }
     },
@@ -328,14 +315,14 @@
       hasMeatFish: layerItems.some(function (it) {
         return MEAT_FISH_TAGS.some(function (t) { return hasTag(it.ing, t); });
       }),
-      vegOrAtsuageLayers: layerItems.filter(function (it) { return hasTag(it.ing, "野菜") || it.ing.id === "main_atsuage"; }).length,
+      vegOrAtsuageLayers: layerItems.filter(function (it) { return hasTag(it.ing, "野菜") || VEG_MAIN_IDS.indexOf(it.ing.id) >= 0; }).length,
       meatKinds: kinds("肉系"),
       vegKinds: kinds("野菜"),
       // 揚げ物：揚げ物タグの食材、または「揚げる」で調理した段（サイドは含めない）
       hasFried: layerItems.some(function (it) { return hasTag(it.ing, "揚げ物") || it.method === "fry"; }),
       hasMayo: layerItems.some(function (it) { return MAYO_SAUCE_IDS.indexOf(it.ing.id) >= 0; }),
       wafuItems: items.filter(function (it) { return hasTag(it.ing, "和風"); }).length,
-      sweetItems: items.filter(function (it) { return hasTag(it.ing, "甘い系"); }).length,
+      fishItems: items.filter(function (it) { return hasTag(it.ing, "魚系"); }).length,
       hasChili: layerItems.some(function (it) { return it.ing.id === CHILI_ID; }),
       spicyTotal: spicy,
       volume: volumeTotal(items, side),
@@ -353,7 +340,9 @@
     return best;
   }
 
+  // 調理の適合：バンズを除いた段だけで平均する（バンズは調理なしのため。指示文06）
   function scoreCooking(items) {
+    items = items.filter(function (it) { return !it.isBun; });
     if (!items.length) return 0;
     var sum = 0;
     items.forEach(function (it) {
@@ -441,10 +430,7 @@
     };
   }
 
-  function getCombo(id) {
-    for (var i = 0; i < COMBOS.length; i++) if (COMBOS[i].id === id) return COMBOS[i];
-    return null;
-  }
+  function getCombo(id) { return D.getCombo(id); }
 
   window.BurgerScoring = {
     WEIGHTS: WEIGHTS,

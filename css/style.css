@@ -375,7 +375,6 @@ body {
 .layer-sauce .layer-label { font-size: 0.7rem; }
 
 /* 食材ごとの形の味付け */
-.ing-top_lettuce { width: 100%; border-radius: 40% 40% 30% 30% / 60% 60% 40% 40%; }
 .ing-top_cheese { width: 98%; border-radius: 4px; }
 .ing-top_egg { width: 86%; background-color: #fbf7ee; }
 .ing-top_egg::before {
@@ -392,18 +391,6 @@ body {
   background-image:
     repeating-linear-gradient(90deg, rgba(255, 230, 220, 0.35) 0 6px, rgba(0, 0, 0, 0) 6px 18px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.4) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.28) 100%);
-}
-.ing-main_katsu, .ing-main_shrimp {
-  background-image:
-    radial-gradient(circle, rgba(255, 230, 170, 0.45) 1px, transparent 2px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.4) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.3) 100%);
-  background-size: 7px 7px, auto;
-}
-.ing-top_yakisoba {
-  height: 28px;
-  background-image:
-    repeating-linear-gradient(170deg, rgba(255, 220, 160, 0.35) 0 3px, rgba(0, 0, 0, 0.08) 3px 6px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.3) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.3) 100%);
 }
 
 /* 食材ボタン */
@@ -872,3 +859,17 @@ a.btn-big { box-sizing: border-box; }
 .effect-list li { font-size: 0.82rem; font-weight: bold; color: #2f7d32; background: #eef7ea; border-radius: 8px; padding: 4px 8px; }
 .wage-sub dt { padding-left: 1em; font-size: 0.8rem; }
 .wage-sub dd { font-size: 0.9rem !important; }
+
+/* ========== 指示文06：分類6つ・料理名 ========== */
+.layer-veg { height: 24px; border-radius: 10px; }
+.layer-deli { height: 30px; border-radius: 12px; }
+.ing-veg_lettuce, .ing-veg_cabbage { width: 100%; border-radius: 40% 40% 30% 30% / 60% 60% 40% 40%; }
+.ing-deli_yakisoba, .ing-deli_napolitan {
+  background-image:
+    repeating-linear-gradient(170deg, rgba(255, 220, 160, 0.35) 0 3px, rgba(0, 0, 0, 0.08) 3px 6px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.3) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.3) 100%);
+}
+.ing-swatch-veg { border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; }
+.ing-swatch-deli { border-radius: 30%; }
+.mb-summary { font-size: 0.75rem; color: var(--ink-sub); word-break: break-all; }
+.eval-summary { margin: 2px 0 0; text-align: center; font-size: 0.8rem; color: var(--ink-sub); word-break: break-all; }

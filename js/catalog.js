@@ -115,7 +115,12 @@
       name.textContent = ing.name + (isSide ? "（サイド）" : "");
       var desc = document.createElement("span");
       desc.className = "ing-desc";
-      desc.textContent = ing.desc + "（原価 " + yen(ing.cost) + "）";
+      var cat = D.CATEGORIES.filter(function (c) { return c.id === ing.category; })[0];
+      var cooks = (ing.methods || []).map(function (m) {
+        var dish = D.dishName(ing, m);
+        return D.getMethod(m).label + (dish !== ing.name ? "→" + dish : "");
+      }).join("／");
+      desc.textContent = (cat ? cat.label + "／" : "") + "原価 " + yen(ing.cost) + (ing.category !== "bun" && cooks ? "／" + cooks : "");
       body.appendChild(name);
       body.appendChild(desc);
       li.appendChild(body);

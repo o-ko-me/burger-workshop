@@ -55,8 +55,9 @@
       check: function (b) {
         return b.layers.some(function (l) { return l.id === "sauce_tartar"; }) && rating(b) >= 7;
       } },
-    { id: "R12", text: "コンセプトが甘党向けで、評価8以上", reward: 5000,
-      check: function (b) { return conceptId(b) === "sweet" && rating(b) >= 8; } }
+    // 指示文06で差し替え（甘党向け → 魚介特化）
+    { id: "R12", text: "コンセプトが魚介特化で、評価8以上", reward: 5000,
+      check: function (b) { return conceptId(b) === "seafood" && rating(b) >= 8; } }
   ];
 
   var byId = {};

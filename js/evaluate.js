@@ -24,7 +24,7 @@
     });
   }
   var VOICES = {
-    harmony:  { high: [{ text: "チーズと焼いたパティの相性が最高", when: function (b) { return hasLayer(b, "top_cheese") && hasLayer(b, "main_beef", "grill"); } },
+    harmony:  { high: [{ text: "チーズと焼いたパティの相性が最高", when: function (b) { return hasLayer(b, "top_cheese") && hasLayer(b, "main_beef_mince", "grill"); } },
                        { text: "全体のバランスがよくまとまってる" }],
                 low:  [{ text: "組み合わせがちぐはぐかも" }, { text: "何味かよく分からなかった" }] },
     strength: { high: [{ text: "味がしっかりしてて満足" }, { text: "ソースの効かせ方がうまい", when: hasSauce }],
@@ -48,6 +48,7 @@
     notFound: document.getElementById("notFound"),
     content: document.getElementById("content"),
     name: document.getElementById("burgerName"),
+    summary: document.getElementById("burgerSummary"),
     stack: document.getElementById("stack"),
     sideChip: document.getElementById("sideChip"),
     ratingPanel: document.getElementById("ratingPanel"),
@@ -297,6 +298,7 @@
   }
   el.content.hidden = false;
   el.name.textContent = burger.name;
+  el.summary.textContent = V.summary(burger); // 具材の概要（料理名）
   V.renderStack(el.stack, { bunId: burger.bunId, bunMethod: burger.bunMethod, layers: burger.layers, numbered: false });
   V.fitStack(el.stack);
   var side = burger.sideId ? D.getSideById(burger.sideId) : null;

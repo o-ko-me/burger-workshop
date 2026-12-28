@@ -1,20 +1,13 @@
 // セーブデータの読み書き（localStorage）とゲームの状態を変える操作
-// - 現在のキー：burgerWorkshopSaveV5
-// - V5 が無く V4（burgerWorkshopSaveV4）がある場合は、V4 の内容をそのまま引き継ぐ（雇用中のスタッフは空）。
-// - V5・V4 が無く V3（burgerWorkshopSaveV3）がある場合は、V3 の内容をそのまま引き継ぐ（段数上限は5）。
-// - V4・V3 が無く V2（burgerWorkshopSaveV2）がある場合は、V2 の内容を引き継ぐ（指示文03の移行）。
-// - それも無く V1（burgerWorkshopSaveV1）がある場合は、V1 のバーガーを引き継ぐ（指示文02の移行）。
-// - 古いキー（V1〜V4）のデータは消さずに残す（バックアップ）。
+// - 現在のキー：burgerWorkshopSaveV6
+// - 指示文06で食材を全面見直ししたため、旧セーブ（V5以前）は読み込まずに初期状態から始める。
+//   旧セーブのデータ自体は消さずに残す。
 // - データがない・壊れている・localStorage が使えない場合は初期状態で開始する。
 // 読み込み順：data.js → scoring.js → sales.js → requests.js → save.js
 (function () {
   "use strict";
 
-  var SAVE_KEY = "burgerWorkshopSaveV5";
-  var OLD_SAVE_KEY_V4 = "burgerWorkshopSaveV4";
-  var OLD_SAVE_KEY_V3 = "burgerWorkshopSaveV3";
-  var OLD_SAVE_KEY_V2 = "burgerWorkshopSaveV2";
-  var OLD_SAVE_KEY_V1 = "burgerWorkshopSaveV1";
+  var SAVE_KEY = "burgerWorkshopSaveV6";
 
   var MENU_SLOTS = 3;              // 看板メニューの枠数
   var GAME_OVER_LINE = -100000;    // 資金がこれを下回ったらゲームオーバー
@@ -50,8 +43,11 @@
   function isStrArray(a) {
     return Array.isArray(a) && a.every(function (x) { return typeof x === "string"; });
   }
-  var METHOD_IDS = ["raw", "grill", "fry", "simmer"];
-  function isMethod(m) { return METHOD_IDS.indexOf(m) >= 0; }
+  // その食材で選べる調理法か
+  function isCookOf(ingId, m) {
+    var ing = D.getById(ingId);
+    return !!ing && ing.methods.indexOf(m) >= 0;
+  }
 
   // 評価結果（未評価は null）
   function sanitizeEvaluation(e) {
@@ -92,12 +88,12 @@
     if (!b || typeof b !== "object") return null;
     if (typeof b.id !== "string" || b.id === "") return null;
     if (typeof b.name !== "string") return null;
-    if (typeof b.bunId !== "string") return null;
+    if (typeof b.bunId !== "string" || !D.getById(b.bunId)) return null;
     if (!Array.isArray(b.layers)) return null;
     var layers = [];
     for (var i = 0; i < b.layers.length; i++) {
       var l = b.layers[i];
-      if (!l || typeof l.id !== "string" || !isMethod(l.method)) return null;
+      if (!l || typeof l.id !== "string" || !isCookOf(l.id, l.method)) return null;
       layers.push({ id: l.id, method: l.method });
     }
     if (!isInt(b.totalCost) || b.totalCost < 0) return null;
@@ -108,7 +104,7 @@
       id: b.id,
       name: b.name,
       bunId: b.bunId,
-      bunMethod: isMethod(b.bunMethod) ? b.bunMethod : "raw",
+      bunMethod: isCookOf(b.bunId, b.bunMethod) ? b.bunMethod : "raw",
       layers: layers,
       sideId: typeof b.sideId === "string" ? b.sideId : null,
       price: b.price,
@@ -152,7 +148,7 @@
     }
   }
 
-  // V2・V3 共通の部分（資金・週・バーガー・発見済みコンビ）
+  // 資金・週・バーガー・発見済みコンビ
   function baseFrom(data) {
     var state = initialState();
     if (isInt(data.money)) state.money = data.money;
@@ -178,10 +174,11 @@
     return state;
   }
 
+  // 看板メニュー・解放済み食材・お題・営業記録
   function fromV3(data) {
     var state = baseFrom(data);
     if (isStrArray(data.unlocked) && data.unlocked.length) {
-      // 初期28種は必ず含める
+      // 初期から使える食材は必ず含める
       var list = D.initialUnlocked();
       data.unlocked.forEach(function (id) {
         if (list.indexOf(id) < 0 && D.getAnyById(id)) list.push(id);
@@ -206,7 +203,7 @@
     return state;
   }
 
-  // V4：V3 の内容＋段数上限
+  // 段数上限
   function fromV4(data) {
     var state = fromV3(data);
     if (isInt(data.maxLayers) && data.maxLayers >= D.LAYERS_INITIAL && data.maxLayers <= D.LAYERS_CAP) {
@@ -215,8 +212,8 @@
     return state;
   }
 
-  // V5：V4 の内容＋雇用中のスタッフ
-  function fromV5(data) {
+  // 保存データ全体を読む（V6。項目は V5 と同じ）
+  function fromSave(data) {
     var state = fromV4(data);
     if (isStrArray(data.staff)) {
       data.staff.forEach(function (id) {
@@ -226,76 +223,17 @@
     return state;
   }
 
-  // V2 → V3 の移行。累計販売数・累計売上は0、初めて売った週は「まだ売っていない」、
-  // 看板メニューは空、お題は R1・R2・R3（発行した週は今の週）、営業記録は空、解放済み食材は初期28種
-  function fromV2(data) {
-    return baseFrom(data);
-  }
-
-  // V1 → V3（指示文02の移行と同じ決め方）。段の調理法は「そのまま」、IDは新しく振る、
-  // 名前が空なら自動提案、価格は合計原価×2（10円単位）、評価は「未評価」
-  function fromV1(data) {
-    var state = initialState();
-    if (isInt(data.money)) state.money = data.money;
-    if (isInt(data.week) && data.week >= 1) state.week = data.week;
-    state.requests = RQ.initial(state.week);
-    if (!Array.isArray(data.burgers)) return state;
-    data.burgers.forEach(function (b) {
-      if (!b || typeof b !== "object") return;
-      if (typeof b.name !== "string" || typeof b.bunId !== "string") return;
-      if (!isStrArray(b.layerIds)) return;
-      if (!isInt(b.totalCost) || b.totalCost < 0) return;
-      var layers = b.layerIds.map(function (id) { return { id: id, method: "raw" }; });
-      var name = b.name.trim() !== "" ? b.name : SC.suggestName(layers);
-      state.burgers.push(sanitizeBurger({
-        id: "b" + state.nextBurgerNo++,
-        name: name.slice(0, 20),
-        bunId: b.bunId,
-        bunMethod: "raw",
-        layers: layers,
-        sideId: null,
-        price: SC.defaultPrice(b.totalCost),
-        totalCost: b.totalCost,
-        evaluation: null,
-        week: isInt(b.week) && b.week >= 1 ? b.week : state.week,
-        discoveredCombos: []
-      }));
-    });
-    return state;
-  }
-
   function load() {
-    var v5 = readRaw(SAVE_KEY);
-    if (v5 === undefined) return initialState();
-    if (v5) return fromV5(v5);
-    if (v5 === false) return initialState(); // V5 が壊れている
-
-    // V5 が無い → V4、V3、V2、V1 の順に引き継ぐ（古いデータは消さない）
-    var migrated = null;
-    var v4 = readRaw(OLD_SAVE_KEY_V4);
-    if (v4) migrated = fromV4(v4); // 雇用中のスタッフは空
-    else if (v4 === null) {
-      var v3 = readRaw(OLD_SAVE_KEY_V3);
-      if (v3) migrated = fromV3(v3); // 段数上限は初期値の5
-      else if (v3 === null) {
-        var v2 = readRaw(OLD_SAVE_KEY_V2);
-        if (v2) migrated = fromV2(v2);
-        else if (v2 === null) {
-          var v1 = readRaw(OLD_SAVE_KEY_V1);
-          if (v1) migrated = fromV1(v1);
-        }
-      }
-    }
-    if (!migrated) return initialState();
-    save(migrated);
-    return migrated;
+    var data = readRaw(SAVE_KEY);
+    if (!data) return initialState(); // 無い・壊れている・localStorage が使えない
+    return fromSave(data);
   }
 
   // 成功したら true、保存できなかったら false を返す
   function save(state) {
     try {
       window.localStorage.setItem(SAVE_KEY, JSON.stringify({
-        version: 5,
+        version: 6,
         money: state.money,
         week: state.week,
         burgers: state.burgers,
@@ -486,18 +424,13 @@
     return save(state) ? { ok: true } : { ok: false, reason: "保存できませんでした" };
   }
 
-  // 最初からやり直す。V5 を初期状態で上書きする（V1〜V4 のバックアップは残す。
-  // V5 を消すだけだと、次に開いた時に古いキーから引き継がれてしまうため）
+  // 最初からやり直す。V6 を初期状態で上書きする
   function reset() {
     return save(initialState());
   }
 
   window.BurgerSave = {
     SAVE_KEY: SAVE_KEY,
-    OLD_SAVE_KEY_V4: OLD_SAVE_KEY_V4,
-    OLD_SAVE_KEY_V3: OLD_SAVE_KEY_V3,
-    OLD_SAVE_KEY_V2: OLD_SAVE_KEY_V2,
-    OLD_SAVE_KEY_V1: OLD_SAVE_KEY_V1,
     MENU_SLOTS: MENU_SLOTS,
     GAME_OVER_LINE: GAME_OVER_LINE,
     initialState: initialState,

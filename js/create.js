@@ -63,7 +63,7 @@
     return SC.totalCost(currentBurger());
   }
 
-  // 食材ボタンを1つ作る（名前・原価・一言説明）
+  // 食材ボタンを1つ作る（名前・原価・調理法と料理名）
   function makeIngButton(ing, swatchClass, onClick) {
     var btn = document.createElement("button");
     btn.type = "button";
@@ -86,19 +86,17 @@
     cost.className = "ing-cost";
     cost.textContent = yen(ing.cost);
 
-    var desc = document.createElement("span");
-    desc.className = "ing-desc";
-    desc.textContent = ing.desc;
-
     body.appendChild(name);
     body.appendChild(cost);
-    body.appendChild(desc);
 
-    // 調理法が2つ以上選べる食材は目印を付ける
-    if (ing.methods && ing.methods.length >= 2) {
+    // 調理法と料理名（バンズは調理なしなので出さない）。2つ以上なら積む時に選ぶ
+    if (ing.methods && ing.category !== "bun") {
       var cook = document.createElement("span");
       cook.className = "ing-cook";
-      cook.textContent = "調理法を選べる：" + ing.methods.map(function (m) { return D.getMethod(m).label; }).join("／");
+      cook.textContent = ing.methods.map(function (m) {
+        var dish = D.dishName(ing, m);
+        return D.getMethod(m).label + (dish !== ing.name ? "→" + dish : "");
+      }).join("／");
       body.appendChild(cook);
     }
 
@@ -176,7 +174,8 @@
       btn.className = "method-btn";
       var name = document.createElement("span");
       name.className = "method-name";
-      name.textContent = m.label;
+      var dish = D.dishName(ing, mid);
+      name.textContent = m.label + (dish !== ing.name ? "　→　" + dish : "");
       if (mid === ing.recommended) {
         var rec = document.createElement("span");
         rec.className = "method-rec";

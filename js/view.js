@@ -13,8 +13,8 @@
     return lum > 0.6 ? "#3a2414" : "#fffaf0";
   }
 
-  // 調理法で見た目の色を少し変える（焼く＝少し濃く、揚げる＝きつね色に濃く、煮る＝少し淡く）
-  var COOK_SHADE = { grill: -0.12, fry: -0.25, simmer: 0.1 };
+  // 調理法で見た目の色を少し変える（焼く＝少し濃く、揚げる＝きつね色に濃く、煮る・茹でる＝少し淡く、炒める＝やや濃く）
+  var COOK_SHADE = { grill: -0.12, fry: -0.25, simmer: 0.1, boil: 0.08, stirfry: -0.08 };
   function shade(hex, amt) {
     var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
     if (!m || !amt) return hex;
@@ -32,9 +32,16 @@
     return shade(ing.color, COOK_SHADE[method] || 0);
   }
 
-  function methodSuffix(method) {
-    var m = D.getMethod(method);
-    return m && m.id !== "raw" ? "（" + m.label + "）" : "";
+  // 段の表示名（料理名。例：牛ミンチを焼いたら「牛パティ」）
+  function layerName(id, method) {
+    return D.dishName(D.getById(id), method);
+  }
+
+  // 具材の概要（バンズ＋各段の料理名、サイド）
+  function summary(b) {
+    var parts = [layerName(b.bunId, b.bunMethod)].concat(b.layers.map(function (l) { return layerName(l.id, l.method); }));
+    var side = b.sideId ? D.getSideById(b.sideId) : null;
+    return parts.join("＋") + (side ? "（サイド：" + side.name + "）" : "");
   }
 
   function makeBunEl(bun, method, isTop) {
@@ -47,7 +54,7 @@
       var label = document.createElement("span");
       label.className = "layer-label";
       label.style.color = textColorFor(color);
-      label.textContent = bun.name + methodSuffix(method);
+      label.textContent = bun.name;
       div.appendChild(label);
     }
     return div;
@@ -80,7 +87,7 @@
       var label = document.createElement("span");
       label.className = "layer-label";
       label.style.color = textColorFor(color);
-      label.textContent = (opts.numbered === false ? "" : (i + 1) + "段目　") + ing.name + methodSuffix(method);
+      label.textContent = (opts.numbered === false ? "" : (i + 1) + "段目　") + D.dishName(ing, method);
       div.appendChild(label);
       container.appendChild(div);
     }
@@ -105,7 +112,8 @@
     textColorFor: textColorFor,
     renderStack: renderStack,
     fitStack: fitStack,
-    methodSuffix: methodSuffix,
+    layerName: layerName,
+    summary: summary,
     yen: yen
   };
 })();
