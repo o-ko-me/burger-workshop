@@ -27,18 +27,67 @@
     $("money").classList.toggle("is-debt", debt);
     $("debtNote").hidden = !debt;
 
+    // 厨房拡張
+    var kb = $("kitchen");
+    kb.textContent = "";
+    var now = document.createElement("p");
+    now.className = "kitchen-now";
+    now.textContent = "いまの段数上限：最大" + state.maxLayers + "段";
+    kb.appendChild(now);
+    var up = D.nextKitchenUpgrade(state.maxLayers);
+    if (!up) {
+      var maxed = document.createElement("span");
+      maxed.className = "mb-on";
+      maxed.textContent = "今回はこれ以上拡張できません（最大" + D.LAYERS_CAP + "段）";
+      kb.appendChild(maxed);
+    } else {
+      var row = document.createElement("div");
+      row.className = "unlock kitchen-row";
+      var kbody = document.createElement("div");
+      kbody.className = "unlock-body";
+      var kname = document.createElement("span");
+      kname.className = "ing-name";
+      kname.textContent = up.from + "段 → " + up.to + "段";
+      kbody.appendChild(kname);
+      var kact = document.createElement("div");
+      kact.className = "unlock-act";
+      var kbtn = document.createElement("button");
+      kbtn.type = "button";
+      kbtn.className = "btn btn-primary";
+      kbtn.textContent = yen(up.cost) + "で拡張";
+      var kshort = state.money < up.cost;
+      kbtn.disabled = debt || kshort;
+      kact.appendChild(kbtn);
+      if (debt || kshort) {
+        var kwhy = document.createElement("span");
+        kwhy.className = "unlock-why";
+        kwhy.textContent = debt ? "借金中" : "資金が足りない";
+        kact.appendChild(kwhy);
+      }
+      kbtn.addEventListener("click", function () {
+        if (!window.confirm("厨房を " + up.to + "段まで拡張しますか？（" + yen(up.cost) + "）")) return;
+        var res = S.buyKitchen();
+        if (!res.ok) window.alert(res.reason);
+        render();
+      });
+      row.appendChild(kbody);
+      row.appendChild(kact);
+      kb.appendChild(row);
+    }
+
     // 解放できる食材
     var ul = $("unlockList");
     ul.textContent = "";
     D.getUnlockable().forEach(function (ing) {
       var li = document.createElement("li");
       li.className = "unlock";
-      li.appendChild(swatch(ing.color, "ing-swatch-" + ing.category));
+      var isSide = !!D.getSideById(ing.id);
+      li.appendChild(swatch(ing.color, "ing-swatch-" + (isSide ? "side" : ing.category)));
       var body = document.createElement("div");
       body.className = "unlock-body";
       var name = document.createElement("span");
       name.className = "ing-name";
-      name.textContent = ing.name;
+      name.textContent = ing.name + (isSide ? "（サイド）" : "");
       var desc = document.createElement("span");
       desc.className = "ing-desc";
       desc.textContent = ing.desc + "（原価 " + yen(ing.cost) + "）";

@@ -57,10 +57,11 @@
   var STRENGTH_OTHER = 3;
 
   // ボリューム（合計。サイド分を含む）
+  // 指示文04で段数拡張に合わせて帯を広げた
   var VOLUME_BANDS = [
-    { ranges: [[8, 12]], points: 10 },
-    { ranges: [[5, 7], [13, 15]], points: 8 },
-    { ranges: [[3, 4], [16, 18]], points: 6 }
+    { ranges: [[8, 14]], points: 10 },
+    { ranges: [[5, 7], [15, 18]], points: 8 },
+    { ranges: [[3, 4], [19, 22]], points: 6 }
   ];
   var VOLUME_OTHER = 4;
 
@@ -105,11 +106,19 @@
     { id: "combo07", name: "和風厚揚げ",     a: { id: "main_atsuage" },                b: { id: "sauce_teriyaki" } },
     { id: "combo08", name: "海老アボカド",   a: { id: "main_shrimp" },                 b: { id: "top_avocado" } },
     { id: "combo09", name: "ベーコンチーズ", a: { id: "top_bacon" },                   b: { id: "top_cheese" } },
-    { id: "combo10", name: "ハワイアン風",   a: { id: "main_beef" },                   b: { id: "top_pineapple" } }
+    { id: "combo10", name: "ハワイアン風",   a: { id: "main_beef" },                   b: { id: "top_pineapple" } },
+    // ---- 指示文04で追加 ----
+    { id: "combo11", name: "本格フィッシュタルタル", a: { id: "main_fish", method: "fry" }, b: { id: "sauce_tartar" } },
+    { id: "combo12", name: "チキン南蛮風",   a: { id: "main_karaage" },                b: { id: "sauce_tartar" } },
+    { id: "combo13", name: "チャーシューわさび", a: { id: "main_chashu" },             b: { id: "sauce_wasabi" } },
+    { id: "combo14", name: "納豆キムチ",     a: { id: "top_natto" },                   b: { id: "top_kimchi" } },
+    { id: "combo15", name: "サーモンアボカド", a: { id: "main_salmon" },               b: { id: "top_avocado" } }
   ];
 
   // 尖りの判定に使う食材の区分
-  var MEAT_FISH_IDS = ["main_beef", "main_chicken", "main_katsu", "main_fish", "main_shrimp", "top_bacon"];
+  // 肉・魚：肉系または魚系タグの食材（指示文02の「牛・鶏・豚・魚・えび・ベーコン」と同じ。
+  // 指示文04の唐揚げ・メンチカツ・チャーシュー・サーモン・ツナもここに入る）
+  var MEAT_FISH_TAGS = ["肉系", "魚系"];
   var MAYO_SAUCE_IDS = ["sauce_mayo", "sauce_wasabi"];
   var CHILI_ID = "sauce_chili";
 
@@ -249,7 +258,7 @@
   }
 
   // 尖り：一致度が高いものを1つ。同点なら CONCEPTS の並び順（優先順位）で決める
-  // 優先順位（一致度が同じ時）：和風特化 ＞ 激辛特化 ＞ ガッツリ系 ＞ ヘルシー系 ＞ ベジタリアン向け
+  // 優先順位（一致度が同じ時）：和風特化 ＞ 激辛特化 ＞ ガッツリ系 ＞ 甘党向け ＞ ヘルシー系 ＞ ベジタリアン向け
   // ベジタリアン向けは「肉・魚を使わない」という消去法の判定なので最後
   var CONCEPTS = [
     {
@@ -272,6 +281,14 @@
       match: function (c) {
         if (c.meatKinds >= 2 || (c.volume >= 12 && c.kcal >= 600)) return 1;
         if (c.meatKinds === 1 && c.volume >= 10) return 0.6;
+        return 0;
+      }
+    },
+    {
+      id: "sweet", name: "甘党向け",
+      match: function (c) {
+        if (c.sweetItems * 2 > c.itemCount) return 1;
+        if (c.sweetItems * 2 >= c.itemCount) return 0.6;
         return 0;
       }
     },
@@ -305,7 +322,9 @@
     return {
       itemCount: items.length,
       layerCount: layerItems.length,
-      hasMeatFish: layerItems.some(function (it) { return MEAT_FISH_IDS.indexOf(it.ing.id) >= 0; }),
+      hasMeatFish: layerItems.some(function (it) {
+        return MEAT_FISH_TAGS.some(function (t) { return hasTag(it.ing, t); });
+      }),
       vegOrAtsuageLayers: layerItems.filter(function (it) { return hasTag(it.ing, "野菜") || it.ing.id === "main_atsuage"; }).length,
       meatKinds: kinds("肉系"),
       vegKinds: kinds("野菜"),
@@ -313,6 +332,7 @@
       hasFried: layerItems.some(function (it) { return hasTag(it.ing, "揚げ物") || it.method === "fry"; }),
       hasMayo: layerItems.some(function (it) { return MAYO_SAUCE_IDS.indexOf(it.ing.id) >= 0; }),
       wafuItems: items.filter(function (it) { return hasTag(it.ing, "和風"); }).length,
+      sweetItems: items.filter(function (it) { return hasTag(it.ing, "甘い系"); }).length,
       hasChili: layerItems.some(function (it) { return it.ing.id === CHILI_ID; }),
       spicyTotal: spicy,
       volume: volumeTotal(items, side),

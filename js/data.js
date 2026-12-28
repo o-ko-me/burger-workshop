@@ -1,4 +1,4 @@
-// 食材データ（フェーズ1：食材25種＋サイド3種。指示文03で解放式の食材6種を追加）
+// 食材データ（初期：食材25種＋サイド3種。指示文03で6種、指示文04で16種（サイド2種を含む）を解放式で追加。計50種）
 // 各食材のプロパティ：
 //   id       … 食材ID（保存データでも使う。変更しないこと）
 //   name     … 名前
@@ -13,7 +13,7 @@
 //   tags        … タグ
 //   methods     … 選べる調理法（raw=そのまま / grill=焼く / fry=揚げる / simmer=煮る）
 //   recommended … 推奨の調理法（調理の適合の判定に使う）
-//   unlockCost  … （解放式の食材だけ）解放にかかる資金
+//   unlockCost  … （解放式の食材・サイドだけ）解放にかかる資金
 (function () {
   "use strict";
 
@@ -95,7 +95,37 @@
     { id: "sauce_curry",   name: "カレーソース",     category: "sauce",   cost: 30, color: "#d39a2c", desc: "スパイス香るとろみソース", unlockCost: 8000,
       rich: 3, fat: 1, fresh: 0, spicy: 3, sweet: 0, sour: 1, volume: 0, kcal: 50, hue: "黄", rarity: 2, tags: ["辛い系"], methods: ["raw"], recommended: "raw" },
     { id: "top_mabo",      name: "麻婆豆腐",         category: "topping", cost: 90, color: "#b8442b", desc: "しびれる辛さのとろとろ豆腐", unlockCost: 12000,
-      rich: 3, fat: 2, fresh: 0, spicy: 4, sweet: 0, sour: 0, volume: 2, kcal: 180, hue: "赤", rarity: 3, tags: ["辛い系"], methods: ["simmer"], recommended: "simmer" }
+      rich: 3, fat: 2, fresh: 0, spicy: 4, sweet: 0, sour: 0, volume: 2, kcal: 180, hue: "赤", rarity: 3, tags: ["辛い系"], methods: ["simmer"], recommended: "simmer" },
+
+    // ---- 指示文04で追加：最初は未解放（バンズ2・具材9・ソース3） ----
+    { id: "bun_rice", name: "米粉バンズ", category: "bun", cost: 70, color: "#efe4cf", desc: "もちっと軽い米粉の生地", unlockCost: 8000,
+      rich: 1, fat: 0, fresh: 1, spicy: 0, sweet: 1, sour: 0, volume: 1, kcal: 140, hue: "白", rarity: 2, tags: ["和風"], methods: ["raw","grill"], recommended: "grill" },
+    { id: "bun_cocoa", name: "ココアバンズ", category: "bun", cost: 80, color: "#5b3a2a", desc: "ほろ苦く甘いココア生地", unlockCost: 10000,
+      rich: 2, fat: 2, fresh: 0, spicy: 0, sweet: 3, sour: 0, volume: 1, kcal: 190, hue: "茶", rarity: 3, tags: ["甘い系","洋風"], methods: ["raw","grill"], recommended: "raw" },
+    { id: "main_karaage", name: "唐揚げ", category: "main", cost: 110, color: "#a8662c", desc: "じゅわっと肉汁の鶏の唐揚げ", unlockCost: 12000,
+      rich: 4, fat: 3, fresh: 0, spicy: 0, sweet: 0, sour: 0, volume: 3, kcal: 260, hue: "茶", rarity: 1, tags: ["肉系","揚げ物"], methods: ["fry"], recommended: "fry" },
+    { id: "main_menchi", name: "メンチカツ", category: "main", cost: 100, color: "#8f5a2c", desc: "ざくざく衣のひき肉カツ", unlockCost: 12000,
+      rich: 4, fat: 4, fresh: 0, spicy: 0, sweet: 1, sour: 0, volume: 3, kcal: 300, hue: "茶", rarity: 2, tags: ["肉系","揚げ物"], methods: ["fry"], recommended: "fry" },
+    { id: "main_chashu", name: "チャーシュー", category: "main", cost: 120, color: "#9a4f35", desc: "甘辛く煮込んだ厚切り豚", unlockCost: 15000,
+      rich: 4, fat: 3, fresh: 0, spicy: 0, sweet: 1, sour: 0, volume: 2, kcal: 220, hue: "茶", rarity: 2, tags: ["肉系","和風"], methods: ["simmer","grill"], recommended: "simmer" },
+    { id: "main_salmon", name: "サーモン", category: "main", cost: 130, color: "#f08a6a", desc: "脂ののったとろける身", unlockCost: 15000,
+      rich: 3, fat: 2, fresh: 2, spicy: 0, sweet: 0, sour: 0, volume: 2, kcal: 160, hue: "赤", rarity: 2, tags: ["魚系"], methods: ["grill","raw"], recommended: "grill" },
+    { id: "main_tuna", name: "ツナ", category: "main", cost: 70, color: "#efe6d6", desc: "しっとりまろやかなツナ", unlockCost: 8000,
+      rich: 3, fat: 2, fresh: 1, spicy: 0, sweet: 0, sour: 1, volume: 1, kcal: 140, hue: "白", rarity: 1, tags: ["魚系"], methods: ["raw"], recommended: "raw" },
+    { id: "top_natto", name: "納豆", category: "topping", cost: 50, color: "#a77b3c", desc: "ねばりとうまみの発酵豆", unlockCost: 12000,
+      rich: 3, fat: 1, fresh: 0, spicy: 0, sweet: 0, sour: 1, volume: 1, kcal: 100, hue: "茶", rarity: 4, tags: ["和風"], methods: ["raw"], recommended: "raw" },
+    { id: "top_kinpira", name: "きんぴらごぼう", category: "topping", cost: 50, color: "#8a5f34", desc: "甘辛く炒めたごぼうとにんじん", unlockCost: 8000,
+      rich: 2, fat: 1, fresh: 1, spicy: 1, sweet: 1, sour: 0, volume: 1, kcal: 60, hue: "茶", rarity: 3, tags: ["和風","野菜"], methods: ["simmer","grill"], recommended: "simmer" },
+    { id: "top_shiitake", name: "しいたけ", category: "topping", cost: 60, color: "#7a5236", desc: "香り豊かな肉厚きのこ", unlockCost: 9000,
+      rich: 2, fat: 0, fresh: 1, spicy: 0, sweet: 0, sour: 0, volume: 1, kcal: 30, hue: "茶", rarity: 2, tags: ["和風","野菜"], methods: ["grill","simmer"], recommended: "grill" },
+    { id: "top_anko", name: "あんこ", category: "topping", cost: 60, color: "#3c2228", desc: "ほっくり甘いつぶあん", unlockCost: 9000,
+      rich: 2, fat: 0, fresh: 0, spicy: 0, sweet: 5, sour: 0, volume: 1, kcal: 120, hue: "黒", rarity: 3, tags: ["甘い系","和風"], methods: ["raw"], recommended: "raw" },
+    { id: "sauce_tartar", name: "タルタルソース", category: "sauce", cost: 30, color: "#f3ecd2", desc: "刻みピクルス入りのまろやかソース", unlockCost: 6000,
+      rich: 2, fat: 4, fresh: 1, spicy: 0, sweet: 1, sour: 2, volume: 0, kcal: 80, hue: "白", rarity: 1, tags: ["洋風"], methods: ["raw"], recommended: "raw" },
+    { id: "sauce_bbq", name: "バーベキューソース", category: "sauce", cost: 30, color: "#6a2f1c", desc: "スモーキーで甘い濃厚ソース", unlockCost: 6000,
+      rich: 3, fat: 0, fresh: 0, spicy: 1, sweet: 2, sour: 1, volume: 0, kcal: 45, hue: "茶", rarity: 1, tags: ["洋風","甘い系"], methods: ["raw"], recommended: "raw" },
+    { id: "sauce_sweetchili", name: "スイートチリソース", category: "sauce", cost: 30, color: "#e0603a", desc: "甘くてピリッと後を引くソース", unlockCost: 7000,
+      rich: 2, fat: 0, fresh: 0, spicy: 3, sweet: 3, sour: 1, volume: 0, kcal: 40, hue: "赤", rarity: 2, tags: ["辛い系","甘い系"], methods: ["raw"], recommended: "raw" }
   ];
 
   // サイドメニュー（段数には数えない。1つだけ選べる。選ばなくてもよい）
@@ -103,7 +133,20 @@
   var SIDES = [
     { id: "side_fries",  name: "ポテト",         cost: 80, volume: 3, kcal: 300, hue: "黄", tags: ["洋風", "揚げ物"], color: "#f2c14e", desc: "外カリッ中ホクッの定番" },
     { id: "side_rings",  name: "オニオンリング", cost: 90, volume: 3, kcal: 280, hue: "茶", tags: ["洋風", "揚げ物"], color: "#c98a3e", desc: "甘い玉ねぎをサクッと揚げて" },
-    { id: "side_salad",  name: "サラダ",         cost: 70, volume: 1, kcal: 40,  hue: "緑", tags: ["野菜"],           color: "#7cc35a", desc: "シャキッと軽い口直し" }
+    { id: "side_salad",  name: "サラダ",         cost: 70, volume: 1, kcal: 40,  hue: "緑", tags: ["野菜"],           color: "#7cc35a", desc: "シャキッと軽い口直し" },
+    // ---- 指示文04で追加：最初は未解放 ----
+    { id: "side_nuggets", name: "チキンナゲット", cost: 90, volume: 3, kcal: 260, hue: "茶", tags: ["肉系", "揚げ物"], color: "#c98a3e", desc: "ひと口サイズのサクサクチキン", unlockCost: 8000 },
+    { id: "side_miso",    name: "味噌汁",         cost: 50, volume: 1, kcal: 40,  hue: "茶", tags: ["和風"],           color: "#a8763a", desc: "ほっとするだしの香り", unlockCost: 6000 }
+  ];
+
+  // 段数上限（具材＋ソース。バンズは数えない）。今の上限はセーブデータで管理する
+  var LAYERS_INITIAL = 5;  // 初期値
+  var LAYERS_CAP = 8;      // 厨房拡張で増やせる最大（9段以降は後日）
+  // 厨房拡張の価格表（to＝拡張後の段数）
+  var KITCHEN_UPGRADES = [
+    { from: 5, to: 6, cost: 20000 },
+    { from: 6, to: 7, cost: 35000 },
+    { from: 7, to: 8, cost: 50000 }
   ];
 
   // 調理法（数値の変化は js/scoring.js にまとめてある）
@@ -126,7 +169,14 @@
     INGREDIENTS: INGREDIENTS,
     SIDES: SIDES,
     METHODS: METHODS,
-    MAX_LAYERS: 5, // 積める段数の上限（具材＋ソース。バンズは数えない）
+    LAYERS_INITIAL: LAYERS_INITIAL,
+    LAYERS_CAP: LAYERS_CAP,
+    KITCHEN_UPGRADES: KITCHEN_UPGRADES,
+    // 今の段数上限からの次の厨房拡張（もう拡張できなければ null）
+    nextKitchenUpgrade: function (current) {
+      for (var i = 0; i < KITCHEN_UPGRADES.length; i++) if (KITCHEN_UPGRADES[i].from === current) return KITCHEN_UPGRADES[i];
+      return null;
+    },
     getById: function (id) { return byId[id] || null; },
     getSideById: function (id) { return sideById[id] || null; },
     getMethod: function (id) { return methodById[id] || null; },
@@ -135,12 +185,15 @@
     },
     // 初期の解放済み一覧（食材25種＋サイド3種＝28種。unlockCost のある食材は最初は未解放）
     initialUnlocked: function () {
-      return INGREDIENTS.filter(function (i) { return !i.unlockCost; })
-        .map(function (i) { return i.id; }).concat(SIDES.map(function (s) { return s.id; }));
+      return INGREDIENTS.concat(SIDES).filter(function (i) { return !i.unlockCost; })
+        .map(function (i) { return i.id; });
     },
-    // 資金で解放できる食材の一覧
+    // 資金で解放できる食材・サイドの一覧（解放にかかる資金の安い順）
     getUnlockable: function () {
-      return INGREDIENTS.filter(function (i) { return !!i.unlockCost; });
-    }
+      return INGREDIENTS.concat(SIDES).filter(function (i) { return !!i.unlockCost; })
+        .sort(function (a, b) { return a.unlockCost - b.unlockCost; });
+    },
+    // 食材・サイドのどちらでもIDから引く
+    getAnyById: function (id) { return byId[id] || sideById[id] || null; }
   };
 })();

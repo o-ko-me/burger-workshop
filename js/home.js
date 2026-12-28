@@ -18,6 +18,7 @@
   $("money").classList.toggle("is-debt", S.isDebt(state));
   $("debtBadge").hidden = !S.isDebt(state);
   $("week").textContent = state.week + "週目";
+  $("maxLayers").textContent = "最大" + state.maxLayers + "段";
   $("burgerCount").textContent = state.burgers.length + "個";
   $("ratedCount").textContent = state.burgers.filter(function (b) { return !!b.evaluation; }).length + "個";
   $("comboCount").textContent = state.discoveredCombos.length + " / " + SC.COMBOS.length;

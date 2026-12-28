@@ -13,6 +13,7 @@
 
   var state = S.load();
   var unlocked = state.unlocked;
+  var maxLayers = state.maxLayers; // 段数上限（セーブの値。厨房拡張で増える）
   function isUnlocked(id) { return unlocked.indexOf(id) >= 0; }
 
   // 作成中のバーガー
@@ -27,6 +28,7 @@
   var el = {
     totalCost: document.getElementById("totalCost"),
     layerCount: document.getElementById("layerCount"),
+    maxLabel: document.getElementById("maxLayersLabel"),
     stack: document.getElementById("stack"),
     stageHint: document.getElementById("stageHint"),
     sideChip: document.getElementById("sideChip"),
@@ -215,9 +217,9 @@
   }
 
   function onLayerTap(ing) {
-    if (!bunId || layers.length >= D.MAX_LAYERS) return;
+    if (!bunId || layers.length >= maxLayers) return;
     chooseMethod(ing, function (method) {
-      if (!bunId || layers.length >= D.MAX_LAYERS) return;
+      if (!bunId || layers.length >= maxLayers) return;
       layers.push({ id: ing.id, method: method });
       render();
     });
@@ -277,11 +279,12 @@
 
   // ---- 表示 ----
   function render() {
-    var full = layers.length >= D.MAX_LAYERS;
+    var full = layers.length >= maxLayers;
     var cost = calcTotalCost();
 
     el.totalCost.textContent = yen(cost);
-    el.layerCount.textContent = layers.length + " / " + D.MAX_LAYERS;
+    el.layerCount.textContent = layers.length + " / " + maxLayers;
+    el.maxLabel.textContent = "段数（最大" + maxLayers + "段）";
     el.layerCount.classList.toggle("is-full", full);
 
     // 積み上げが変わった時だけ描き直す（名前・価格の入力のたびに落下演出が出ないように）
@@ -314,10 +317,10 @@
       el.layerNote.textContent = "バンズを選ぶと具材を積めるようになります";
       el.stageHint.textContent = "まずはバンズを選んでください";
     } else if (full) {
-      el.layerNote.textContent = "上限の " + D.MAX_LAYERS + " 段に達しました（「1段戻す」で減らせます）";
+      el.layerNote.textContent = "上限の " + maxLayers + " 段に達しました（「1段戻す」で減らせます）";
       el.stageHint.textContent = "上限まで積みました";
     } else {
-      el.layerNote.textContent = "タップで1段ずつ積みます。あと " + (D.MAX_LAYERS - layers.length) + " 段積めます（同じ食材も重ねられます）";
+      el.layerNote.textContent = "タップで1段ずつ積みます。あと " + (maxLayers - layers.length) + " 段積めます（同じ食材も重ねられます）";
       el.stageHint.textContent = layers.length === 0 ? "具材・ソースをタップして積みましょう" : "";
     }
 
@@ -372,7 +375,7 @@
       bunMethod = src.bunMethod;
     }
     layers = src.layers.filter(function (l) { return usable(l.id, l.method); })
-      .slice(0, D.MAX_LAYERS).map(function (l) { return { id: l.id, method: l.method }; });
+      .slice(0, maxLayers).map(function (l) { return { id: l.id, method: l.method }; });
     sideId = src.sideId && D.getSideById(src.sideId) && isUnlocked(src.sideId) ? src.sideId : null;
     el.priceInput.value = String(src.price);
     priceEdited = true;

@@ -47,7 +47,16 @@
     { id: "R8", text: "コンセプトが和風特化で、評価8以上", reward: 5000,
       check: function (b) { return conceptId(b) === "wafu" && rating(b) >= 8; } },
     { id: "R9", text: "価格÷原価が2.0以上で、評価7以上", reward: 4000,
-      check: function (b) { return b.totalCost > 0 && b.price >= b.totalCost * 2 && rating(b) >= 7; } }
+      check: function (b) { return b.totalCost > 0 && b.price >= b.totalCost * 2 && rating(b) >= 7; } },
+    // ---- 指示文04で追加 ----
+    { id: "R10", text: "6段以上積んで、評価8以上", reward: 5000,
+      check: function (b) { return b.layers.length >= 6 && rating(b) >= 8; } }, // 段数はバンズを除く
+    { id: "R11", text: "タルタルソースを使って、評価7以上", reward: 3000,
+      check: function (b) {
+        return b.layers.some(function (l) { return l.id === "sauce_tartar"; }) && rating(b) >= 7;
+      } },
+    { id: "R12", text: "コンセプトが甘党向けで、評価8以上", reward: 5000,
+      check: function (b) { return conceptId(b) === "sweet" && rating(b) >= 8; } }
   ];
 
   var byId = {};
